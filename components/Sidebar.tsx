@@ -7,6 +7,7 @@ import { useState } from 'react'
 const navItems = [
   { href: '/dashboard',    label: 'Pregled',      icon: <IconDashboard /> },
   { href: '/zaposlenici',  label: 'Zaposlenici',  icon: <IconWorkers /> },
+  { href: '/prijave',      label: 'Prijave s weba', short: 'Prijave', icon: <IconInbox /> },
   { href: '/tvrtke',       label: 'Tvrtke',       icon: <IconCompany /> },
   { href: '/partneri',     label: 'Partnerske agencije', short: 'Partneri', icon: <IconPartner /> },
   { href: '/smjestaj',     label: 'Smještaj',     icon: <IconHome /> },
@@ -20,6 +21,9 @@ function IconDashboard() {
 }
 function IconWorkers() {
   return <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/></svg>
+}
+function IconInbox() {
+  return <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
 }
 function IconCompany() {
   return <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path d="M3 21h18M3 7v14M21 7v14M6 3h12l2 4H4L6 3z"/><path d="M9 21v-6h6v6"/></svg>

@@ -9,6 +9,7 @@ export function middleware(request: NextRequest) {
     pathname === '/login' ||
     pathname.startsWith('/api/login') ||
     pathname.startsWith('/api/cron') ||
+    pathname === '/api/prijave-web' ||   // POST s kvantus.com; ruta sama provjerava kljuc, a GET trazi prijavu
     pathname.startsWith('/_next') ||
     pathname === '/favicon.ico'
 
