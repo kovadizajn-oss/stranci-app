@@ -110,3 +110,19 @@ export async function obrisiPrijave(ids: string[]) {
   }
   return obrisano
 }
+
+/** Briše prijave s weba starije od 12 mjeseci (sa životopisima). Poziva se svaki dan iz cron rute check-expiry. */
+export async function ocistiStarePrijave() {
+  const granica = new Date()
+  granica.setMonth(granica.getMonth() - 12)
+  const supabase = createAdminClient()
+  let ukupno = 0
+  for (let i = 0; i < 20; i++) {
+    const { data, error } = await supabase.from('web_prijave').select('id').lt('created_at', granica.toISOString()).limit(500)
+    if (error) throw new Error(error.message)
+    if (!data?.length) break
+    ukupno += await obrisiPrijave(data.map(r => r.id))
+    if (data.length < 500) break
+  }
+  return { obrisano: ukupno, starije_od: granica.toISOString() }
+}

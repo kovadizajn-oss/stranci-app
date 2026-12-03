@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-server'
 import { dohvatiZamijenjene } from '@/lib/dokumenti-server'
+import { ocistiStarePrijave } from '@/lib/prijave-web-server'
 
 
 function formatDate(dateStr: string) {
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${secret}` && querySecret !== secret) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  // Prijave s weba starije od 12 mjeseci (izjava o privatnosti) - ne smije zaustaviti dnevni pregled.
+  await ocistiStarePrijave().catch(e => console.error('Brisanje starih prijava nije uspjelo:', e))
 
   const today = new Date()
   const in30 = new Date()

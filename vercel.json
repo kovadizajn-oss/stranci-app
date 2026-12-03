@@ -3,10 +3,6 @@
     {
       "path": "/api/cron/check-expiry",
       "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/cron/prijave-ciscenje",
-      "schedule": "40 2 * * *"
     }
   ]
 }
