@@ -13,6 +13,7 @@ export type WebPrijava = {
   ime: string
   telefon: string | null
   email: string | null
+  drzavljanstvo: string | null
   zemlja: string | null
   posao: string | null
   iskustvo: string | null

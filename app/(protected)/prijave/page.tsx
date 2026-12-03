@@ -25,6 +25,7 @@ export default function PrijavePage() {
   const [fStatus, setFStatus] = useState('')
   const [fPosao, setFPosao] = useState('')
   const [fHr, setFHr] = useState('')
+  const [fDrz, setFDrz] = useState('')
   const [otvorena, setOtvorena] = useState<string | null>(null)
   const [napomene, setNapomene] = useState<Record<string, string>>({})
   const [spremam, setSpremam] = useState<string | null>(null)
@@ -38,11 +39,14 @@ export default function PrijavePage() {
 
   const poslovi = useMemo(() => [...new Set(prijave.map(p => p.posao).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'hr')), [prijave])
 
+  const drzave = useMemo(() => [...new Set(prijave.map(p => p.drzavljanstvo).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'hr')), [prijave])
+
   const q = search.toLowerCase().trim()
   const filtrirane = prijave.filter(p =>
-    (!q || [p.ime, p.telefon, p.email, p.zemlja, p.posao, p.napomena].some(v => (v || '').toLowerCase().includes(q))) &&
+    (!q || [p.ime, p.telefon, p.email, p.drzavljanstvo, p.zemlja, p.posao, p.napomena].some(v => (v || '').toLowerCase().includes(q))) &&
     (!fStatus || p.status === fStatus) &&
     (!fPosao || p.posao === fPosao) &&
+    (!fDrz || p.drzavljanstvo === fDrz) &&
     (!fHr || (fHr === 'da' ? /^(da|yes)$/i.test(p.u_hrvatskoj || '') : !/^(da|yes)$/i.test(p.u_hrvatskoj || '')))
   )
   const noveBroj = prijave.filter(p => p.status === 'Nova').length
@@ -71,7 +75,7 @@ export default function PrijavePage() {
 
       <div className="flex flex-col md:flex-row gap-2 mb-4">
         <input className="flex-1 px-4 py-2.5 rounded-lg border text-sm" style={{ ...selStyle, background: 'white' }}
-          placeholder="Pretraži ime, telefon, zemlju..." value={search} onChange={e => setSearch(e.target.value)} />
+          placeholder="Pretraži ime, telefon, državu..." value={search} onChange={e => setSearch(e.target.value)} />
         <select className={sel} style={selStyle} value={fStatus} onChange={e => setFStatus(e.target.value)}>
           <option value="">Svi statusi</option>
           {STATUSI_PRIJAVE.map(s => <option key={s} value={s}>{s}</option>)}
@@ -79,6 +83,10 @@ export default function PrijavePage() {
         <select className={sel} style={selStyle} value={fPosao} onChange={e => setFPosao(e.target.value)}>
           <option value="">Svi poslovi</option>
           {poslovi.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select className={sel} style={selStyle} value={fDrz} onChange={e => setFDrz(e.target.value)}>
+          <option value="">Sva državljanstva</option>
+          {drzave.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select className={sel} style={selStyle} value={fHr} onChange={e => setFHr(e.target.value)}>
           <option value="">U Hrvatskoj: svi</option>
@@ -106,7 +114,7 @@ export default function PrijavePage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold truncate" style={{ color: '#1E293B' }}>{p.ime}</p>
                   <p className="text-xs mt-0.5 truncate" style={{ color: '#64748B' }}>
-                    {[p.posao, p.zemlja, /^(da|yes)$/i.test(p.u_hrvatskoj || '') ? 'već u Hrvatskoj' : null, datum(p.created_at)].filter(Boolean).join(' · ')}
+                    {[p.posao, p.drzavljanstvo || p.zemlja, /^(da|yes)$/i.test(p.u_hrvatskoj || '') ? 'već u Hrvatskoj' : null, datum(p.created_at)].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {p.cv_putanja && <span className="hidden md:inline text-xs" style={{ color: '#64748B' }}>📎 CV</span>}
@@ -119,14 +127,18 @@ export default function PrijavePage() {
                     <dt style={{ color: '#64748B' }}>Telefon</dt>
                     <dd>{p.telefon || '—'} {wa && <a href={wa} target="_blank" rel="noopener" className="ml-2 text-xs font-medium" style={{ color: '#16A34A' }}>WhatsApp →</a>}</dd>
                     <dt style={{ color: '#64748B' }}>E-mail</dt><dd>{p.email ? <a href={`mailto:${p.email}`} style={{ color: '#2563EB' }}>{p.email}</a> : '—'}</dd>
-                    <dt style={{ color: '#64748B' }}>Zemlja</dt><dd>{p.zemlja || '—'}</dd>
+                    <dt style={{ color: '#64748B' }}>Državljanstvo</dt><dd>{p.drzavljanstvo || '—'}</dd>
+                    <dt style={{ color: '#64748B' }}>Zemlja boravka</dt><dd>{p.zemlja || '—'}</dd>
                     <dt style={{ color: '#64748B' }}>Posao</dt><dd>{p.posao || '—'}</dd>
                     <dt style={{ color: '#64748B' }}>Iskustvo</dt><dd>{p.iskustvo || '—'}</dd>
                     <dt style={{ color: '#64748B' }}>Važeća putovnica</dt><dd>{p.putovnica || '—'}</dd>
                     <dt style={{ color: '#64748B' }}>Sada u Hrvatskoj</dt><dd>{p.u_hrvatskoj || '—'}</dd>
                     <dt style={{ color: '#64748B' }}>Poslano</dt><dd>{datum(p.created_at)} · obrazac {(p.jezik || 'hr').toUpperCase()}</dd>
                     <dt style={{ color: '#64748B' }}>Životopis</dt>
-                    <dd>{p.cv_putanja ? <a href={`/api/prijave-web/${p.id}/cv`} target="_blank" rel="noopener" className="font-medium" style={{ color: '#2563EB' }}>Otvori {p.cv_naziv || 'životopis'}</a> : 'nije priložen'}</dd>
+                    <dd>{p.cv_putanja ? (<>
+                      <a href={`/api/prijave-web/${p.id}/cv`} target="_blank" rel="noopener" className="font-medium" style={{ color: '#2563EB' }}>Otvori {p.cv_naziv || 'životopis'}</a>
+                      <a href={`/api/prijave-web/${p.id}/cv?preuzmi=1`} className="ml-3 text-xs" style={{ color: '#64748B' }}>Preuzmi</a>
+                    </>) : 'nije priložen'}</dd>
                   </dl>
                   <div className="pt-4 flex flex-col gap-3">
                     <label className="text-xs font-medium" style={{ color: '#64748B' }}>Status

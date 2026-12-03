@@ -61,11 +61,12 @@ export async function POST(request: Request) {
     cvNaziv = cv.name.slice(0, 200)
   }
 
-  const { data, error } = await supabase.from('web_prijave').insert({
+  const red: Record<string, string | null> = {
     web_id: webId,
     ime,
     telefon: tekst(fd, 'telefon', 100) || null,
     email: tekst(fd, 'email', 200) || null,
+    drzavljanstvo: tekst(fd, 'drzavljanstvo', 100) || null,
     zemlja: tekst(fd, 'zemlja', 100) || null,
     posao: tekst(fd, 'posao', 100) || null,
     iskustvo: tekst(fd, 'iskustvo', 100) || null,
@@ -75,11 +76,18 @@ export async function POST(request: Request) {
     stranica: tekst(fd, 'stranica', 300) || null,
     cv_putanja: cvPutanja,
     cv_naziv: cvNaziv,
-  }).select('id').single()
+  }
+  let { data, error } = await supabase.from('web_prijave').insert(red).select('id').single()
+  // Ako stupac drzavljanstvo još nije dodan u bazu, spremi prijavu bez njega (ne gubimo prijave).
+  if (error && /drzavljanstvo/.test(error.message || '')) {
+    const { drzavljanstvo, ...bez } = red
+    if (drzavljanstvo) bez.napomena = `Državljanstvo: ${drzavljanstvo}`
+    ;({ data, error } = await supabase.from('web_prijave').insert(bez).select('id').single())
+  }
 
-  if (error) {
+  if (error || !data) {
     if (cvPutanja) await supabase.storage.from(BUCKET).remove([cvPutanja])
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: error?.message || 'Spremanje nije uspjelo.' }, { status: 500 })
   }
   return NextResponse.json({ ok: true, id: data.id })
 }
