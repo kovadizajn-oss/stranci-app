@@ -221,28 +221,51 @@ export default function PrijavePage() {
   )
 
   return (
-    <div className="p-4 md:p-8" style={{ maxWidth: 1440, paddingBottom: odabrani.size ? 96 : undefined }}>
-      <div className="flex flex-wrap items-start gap-3 mb-5">
+    <div className="p-4 md:p-8" style={{ maxWidth: 1720, paddingBottom: odabrani.size ? 96 : undefined }}>
+      <div className="flex flex-wrap items-start gap-2 mb-5">
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold" style={{ color: '#0F172A', letterSpacing: '-0.3px' }}>Prijave s weba</h1>
           <p className="text-sm mt-1" style={{ color: '#64748B' }}>
             Radnici koji su se prijavili preko obrasca na kvantus.com. Prijave starije od 12 mjeseci brišu se automatski.
           </p>
         </div>
+      <div ref={pogledRef} className="relative">
+        <button type="button" onClick={() => setPogledOtvoren(!pogledOtvoren)} className="px-4 rounded-lg border text-sm font-medium bg-white whitespace-nowrap"
+          style={{ height: 38, borderColor: pogledOtvoren ? '#2563EB' : '#D1D5DB', color: '#334155' }}>
+          ★ Spremljeni pogledi {pogledi.length ? `(${pogledi.length})` : ''}
+        </button>
+        {pogledOtvoren && (
+          <div className="absolute right-0 mt-1 z-50" style={{ width: 300, background: 'white', border: '1px solid #E2E8F0', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: 6 }}>
+            {pogledi.length === 0 && <p className="text-sm px-3 py-2" style={{ color: '#94A3B8' }}>Još nema spremljenih pogleda.</p>}
+            {pogledi.map(p => (
+              <div key={p.id} className="flex items-center gap-1">
+                <button type="button" onClick={() => primijeniPogled(p)} className="flex-1 text-left text-sm px-3 py-2 rounded-lg truncate" style={{ color: '#1E293B' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#F1F5F9')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{p.naziv}</button>
+                <button type="button" onClick={() => obrisiPogled(p)} aria-label={`Obriši pogled ${p.naziv}`} className="text-xs px-2 py-2" style={{ color: '#94A3B8' }}>✕</button>
+              </div>
+            ))}
+            <div style={{ borderTop: '1px solid #F1F5F9', marginTop: 4, paddingTop: 4 }}>
+              <button type="button" onClick={spremiPogled} className="w-full text-left text-sm px-3 py-2 rounded-lg" style={{ color: '#2563EB' }}>
+                + Spremi trenutne filtre kao pogled
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
         <a href={izvozHref} className="btn-secondary px-4 py-2 rounded-lg text-sm font-medium border bg-white whitespace-nowrap" style={{ borderColor: '#E2E8F0', color: '#334155' }}>
           ⤓ Izvoz u Excel {odabrani.size ? `(${odabrani.size} označenih)` : `(${ukupno})`}
         </a>
       </div>
 
       {/* statusi */}
-      <div className="flex gap-1 overflow-x-auto mb-4" style={{ borderBottom: '1px solid #E2E8F0' }} role="tablist">
+      <div className="flex gap-1 overflow-x-auto mb-4" style={{ overflowY: 'hidden', boxShadow: 'inset 0 -1px 0 #E2E8F0' }} role="tablist">
         {TABOVI.map(([v, naziv]) => {
           const akt = f.status === v
           const n = podaci?.brojevi[v || 'sve']
           return (
             <button key={naziv} type="button" role="tab" aria-selected={akt} onClick={() => postavi({ status: v })}
               className="px-4 py-2.5 text-sm whitespace-nowrap flex items-center gap-2"
-              style={{ color: akt ? '#1D4ED8' : '#475569', fontWeight: akt ? 600 : 500, borderBottom: `2px solid ${akt ? '#2563EB' : 'transparent'}`, marginBottom: -1 }}>
+              style={{ color: akt ? '#1D4ED8' : '#475569', fontWeight: akt ? 600 : 500, borderBottom: `2px solid ${akt ? '#2563EB' : 'transparent'}` }}>
               {naziv}
               {n !== undefined && (
                 <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: akt ? '#DBEAFE' : '#F1F5F9', color: akt ? '#1D4ED8' : '#64748B', fontWeight: 600 }}>{n}</span>
@@ -262,8 +285,8 @@ export default function PrijavePage() {
         </button>
       </div>
       <div className={`${filtriMob ? 'flex' : 'hidden'} md:flex flex-col md:flex-row md:flex-wrap md:items-center gap-2 mb-4`}>
-        <input type="search" placeholder="Traži ime, telefon, e-mail, napomenu..." value={trazi} onChange={e => setTrazi(e.target.value)}
-          className="hidden md:block px-3 rounded-lg border text-sm bg-white" style={{ borderColor: '#D1D5DB', minWidth: 280, height: 38 }} />
+        <input type="search" placeholder="Traži ime, telefon, e-mail..." title="Traži po imenu, telefonu, e-mailu ili napomeni" value={trazi} onChange={e => setTrazi(e.target.value)}
+          className="hidden md:block px-3 rounded-lg border text-sm bg-white" style={{ borderColor: '#D1D5DB', width: 220, height: 38 }} />
         <MultiFilter label="Posao" opcije={posloviOpcije} value={f.posao} onChange={v => postavi({ posao: v })} />
         <MultiFilter label="Državljanstvo" opcije={drzaveOpcije} value={f.drz} onChange={v => postavi({ drz: v })} pretraga />
         <MultiFilter label="Iskustvo" opcije={ISKUSTVA.map(v => ({ v }))} value={f.isk} onChange={v => postavi({ isk: v })} />
@@ -277,29 +300,6 @@ export default function PrijavePage() {
           <button type="button" onClick={ocisti} className="text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap"
             style={{ background: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE' }}>Očisti filtere ✕</button>
         )}
-        <div ref={pogledRef} className="relative md:ml-auto">
-          <button type="button" onClick={() => setPogledOtvoren(!pogledOtvoren)} className="w-full md:w-auto px-3 rounded-lg border text-sm bg-white whitespace-nowrap"
-            style={{ height: 38, borderColor: pogledOtvoren ? '#2563EB' : '#D1D5DB', color: '#334155' }}>
-            ★ Spremljeni pogledi {pogledi.length ? `(${pogledi.length})` : ''}
-          </button>
-          {pogledOtvoren && (
-            <div className="absolute right-0 mt-1 z-50" style={{ width: 300, background: 'white', border: '1px solid #E2E8F0', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: 6 }}>
-              {pogledi.length === 0 && <p className="text-sm px-3 py-2" style={{ color: '#94A3B8' }}>Još nema spremljenih pogleda.</p>}
-              {pogledi.map(p => (
-                <div key={p.id} className="flex items-center gap-1">
-                  <button type="button" onClick={() => primijeniPogled(p)} className="flex-1 text-left text-sm px-3 py-2 rounded-lg truncate" style={{ color: '#1E293B' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = '#F1F5F9')} onMouseLeave={e => (e.currentTarget.style.background = '')}>{p.naziv}</button>
-                  <button type="button" onClick={() => obrisiPogled(p)} aria-label={`Obriši pogled ${p.naziv}`} className="text-xs px-2 py-2" style={{ color: '#94A3B8' }}>✕</button>
-                </div>
-              ))}
-              <div style={{ borderTop: '1px solid #F1F5F9', marginTop: 4, paddingTop: 4 }}>
-                <button type="button" onClick={spremiPogled} className="w-full text-left text-sm px-3 py-2 rounded-lg" style={{ color: '#2563EB' }}>
-                  + Spremi trenutne filtre kao pogled
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
       {/* tablica */}
@@ -346,15 +346,15 @@ export default function PrijavePage() {
                       <input type="checkbox" aria-label={`Označi ${r.ime}`} className="cursor-pointer" checked={ozn}
                         onChange={() => setOdabrani(s => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n })} />
                     </td>
-                    <td className="px-3 py-2.5" style={{ maxWidth: 260 }}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm truncate" style={{ color: '#1E293B', fontWeight: r.status === 'Nova' ? 700 : 500 }}>{r.ime}</span>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2" style={{ width: 230 }}>
+                        <span className="text-sm truncate" title={r.ime} style={{ color: '#1E293B', fontWeight: r.status === 'Nova' ? 700 : 500 }}>{r.ime}</span>
                         {ponovljeno && (
                           <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap" title="Ista osoba (isti telefon) prijavila se više puta"
                             style={{ background: '#FEF3C7', color: '#92400E' }}>{ponovljeno}× prijava</span>
                         )}
                       </div>
-                      <div className="text-xs truncate" style={{ color: '#94A3B8' }}>{r.telefon || r.email || ''}</div>
+                      <div className="text-xs truncate" style={{ color: '#94A3B8', width: 230 }}>{r.telefon || r.email || ''}</div>
                     </td>
                     <td className="px-3 py-2.5">
                       {r.drzavljanstvo ? (
