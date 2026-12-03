@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { createAdminClient } from '@/lib/supabase-server'
 import { requireSession } from '@/lib/session'
+import { normaliziraj } from '@/lib/prijave-web'
+import { BUCKET_CV, dohvatiPopis } from '@/lib/prijave-web-server'
 
 // POST: zove ga samo kvantus.com (WordPress) s tajnim kljucem u zaglavlju X-Kvantus-Key.
-// GET: popis prijava za aplikaciju (treba prijava u aplikaciju).
+// GET: popis prijava za aplikaciju (treba prijava u aplikaciju) - filtri, sortiranje i stranice rade se u bazi.
 
-const BUCKET = 'prijave-cv'
 const MAX_CV = 4 * 1024 * 1024
 const DOPUSTENO = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png']
 
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
     }
     const d = new Date()
     const putanja = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}-${sigurnoIme(cv.name)}`
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(putanja, Buffer.from(await cv.arrayBuffer()), {
+    const { error: upErr } = await supabase.storage.from(BUCKET_CV).upload(putanja, Buffer.from(await cv.arrayBuffer()), {
       contentType: cv.type || 'application/octet-stream', upsert: false,
     })
     if (upErr) return NextResponse.json({ error: 'Spremanje životopisa nije uspjelo: ' + upErr.message }, { status: 500 })
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     cvNaziv = cv.name.slice(0, 200)
   }
 
-  const red: Record<string, string | null> = {
+  const red: Record<string, string | null> = normaliziraj({
     web_id: webId,
     ime,
     telefon: tekst(fd, 'telefon', 100) || null,
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
     stranica: tekst(fd, 'stranica', 300) || null,
     cv_putanja: cvPutanja,
     cv_naziv: cvNaziv,
-  }
+  })
   let { data, error } = await supabase.from('web_prijave').insert(red).select('id').single()
   // Ako stupac drzavljanstvo još nije dodan u bazu, spremi prijavu bez njega (ne gubimo prijave).
   if (error && /drzavljanstvo/.test(error.message || '')) {
@@ -86,17 +87,18 @@ export async function POST(request: Request) {
   }
 
   if (error || !data) {
-    if (cvPutanja) await supabase.storage.from(BUCKET).remove([cvPutanja])
+    if (cvPutanja) await supabase.storage.from(BUCKET_CV).remove([cvPutanja])
     return NextResponse.json({ error: error?.message || 'Spremanje nije uspjelo.' }, { status: 500 })
   }
   return NextResponse.json({ ok: true, id: data.id })
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const unauth = await requireSession()
   if (unauth) return unauth
-  const supabase = createAdminClient()
-  const { data, error } = await supabase.from('web_prijave').select('*').order('created_at', { ascending: false }).limit(1000)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data || [])
+  try {
+    return NextResponse.json(await dohvatiPopis(new URL(request.url).searchParams))
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'Greška' }, { status: 500 })
+  }
 }

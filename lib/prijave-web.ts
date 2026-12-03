@@ -1,3 +1,5 @@
+import { drzavaHr } from './drzave'
+
 export const STATUSI_PRIJAVE = ['Nova', 'Kontaktirana', 'U postupku', 'Zaposlena', 'Odbijena']
 
 export const STATUS_BOJE: Record<string, { color: string; bg: string }> = {
@@ -12,6 +14,7 @@ export type WebPrijava = {
   id: string
   ime: string
   telefon: string | null
+  telefon_norm: string | null
   email: string | null
   drzavljanstvo: string | null
   zemlja: string | null
@@ -25,5 +28,102 @@ export type WebPrijava = {
   cv_naziv: string | null
   status: string
   napomena: string | null
+  dodijeljeno: string | null
   created_at: string
+}
+
+// Odgovori s obrasca na kvantus.com (HR i EN imaju iste opcije istim redom). U bazu sve ide na hrvatskom.
+export const POSLOVI = ['Viličarist', 'Skladišni radnik', 'Električar', 'Građevina', 'Ugostiteljstvo', 'Vozač', 'Proizvodnja', 'Uslužne djelatnosti', 'Drugo']
+const POSLOVI_EN = ['Forklift operator', 'Warehouse worker', 'Electrician', 'Construction', 'Hospitality', 'Driver', 'Manufacturing', 'Service industries', 'Other']
+export const ISKUSTVA = ['Manje od 1 godine', '1–2 godine', '3–5 godina', 'Više od 5 godina']
+const ISKUSTVA_EN = ['Less than 1 year', '1–2 years', '3–5 years', 'More than 5 years']
+
+function prevedi(v: string | null | undefined, hr: string[], en: string[]) {
+  if (!v) return null
+  const t = v.trim()
+  const i = en.findIndex(x => x.toLowerCase() === t.toLowerCase())
+  return i >= 0 ? hr[i] : t
+}
+function daNe(v: string | null | undefined) {
+  if (!v) return null
+  if (/^(da|yes)$/i.test(v.trim())) return 'Da'
+  if (/^(ne|no)$/i.test(v.trim())) return 'Ne'
+  return v.trim()
+}
+
+/** Prevodi odgovore s engleskog obrasca na hrvatski, da filtri i izvoz rade za obje verzije. */
+export function normaliziraj<T extends Partial<WebPrijava>>(r: T): T {
+  return {
+    ...r,
+    posao: prevedi(r.posao, POSLOVI, POSLOVI_EN),
+    iskustvo: prevedi(r.iskustvo, ISKUSTVA, ISKUSTVA_EN),
+    putovnica: daNe(r.putovnica),
+    u_hrvatskoj: daNe(r.u_hrvatskoj),
+    zemlja: drzavaHr(r.zemlja),
+    drzavljanstvo: drzavaHr(r.drzavljanstvo),
+  }
+}
+
+// ---------------------------------------------------------------- filtri (dijele ih stranica i API)
+
+export type Filteri = {
+  status: string          // '' = sve
+  q: string
+  posao: string[]
+  drz: string[]
+  isk: string[]
+  hr: '' | 'da' | 'ne'
+  put: '' | 'da' | 'ne'
+  cv: '' | 'da' | 'ne'
+  dod: string             // '' = svi, '-' = nedodijeljeno
+  od: string              // YYYY-MM-DD
+  do: string
+}
+
+export const PRAZNI_FILTERI: Filteri = { status: 'Nova', q: '', posao: [], drz: [], isk: [], hr: '', put: '', cv: '', dod: '', od: '', do: '' }
+
+export const SORTIRANJE = ['created_at', 'ime', 'drzavljanstvo', 'posao', 'iskustvo_red', 'status', 'dodijeljeno'] as const
+export type Sort = typeof SORTIRANJE[number]
+
+export function filteriUParams(f: Filteri, p = new URLSearchParams()) {
+  p.set('status', f.status || 'sve')
+  if (f.q) p.set('q', f.q)
+  if (f.posao.length) p.set('posao', f.posao.join('|'))
+  if (f.drz.length) p.set('drz', f.drz.join('|'))
+  if (f.isk.length) p.set('isk', f.isk.join('|'))
+  for (const k of ['hr', 'put', 'cv', 'dod', 'od', 'do'] as const) if (f[k]) p.set(k, f[k])
+  return p
+}
+
+export function filteriIzParams(p: URLSearchParams): Filteri {
+  const lista = (k: string) => (p.get(k) || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 50)
+  const jedno = <T extends string>(k: string, dopusteno: readonly T[]): T | '' => {
+    const v = p.get(k) || ''
+    return (dopusteno as readonly string[]).includes(v) ? v as T : ''
+  }
+  const datum = (k: string) => /^\d{4}-\d{2}-\d{2}$/.test(p.get(k) || '') ? p.get(k)! : ''
+  const st = p.get('status')
+  return {
+    status: st === 'sve' ? '' : st && STATUSI_PRIJAVE.includes(st) ? st : st === null ? 'Nova' : '',
+    q: (p.get('q') || '').slice(0, 100),
+    posao: lista('posao'), drz: lista('drz'), isk: lista('isk'),
+    hr: jedno('hr', ['da', 'ne']), put: jedno('put', ['da', 'ne']), cv: jedno('cv', ['da', 'ne']),
+    dod: (p.get('dod') || '').slice(0, 60),
+    od: datum('od'), do: datum('do'),
+  }
+}
+
+export function brojAktivnihFiltera(f: Filteri) {
+  return (f.q ? 1 : 0) + (f.posao.length ? 1 : 0) + (f.drz.length ? 1 : 0) + (f.isk.length ? 1 : 0) +
+    (f.hr ? 1 : 0) + (f.put ? 1 : 0) + (f.cv ? 1 : 0) + (f.dod ? 1 : 0) + (f.od || f.do ? 1 : 0)
+}
+
+export type Pogled = { id: string; naziv: string; filteri: Filteri }
+
+export type OdgovorPopisa = {
+  redovi: WebPrijava[]
+  ukupno: number
+  brojevi: Record<string, number>   // po statusu + 'sve', uz trenutne filtre
+  ponavljanja: Record<string, number> // telefon_norm -> broj prijava
+  opcije: { poslovi: { v: string; n: number }[]; drzave: { v: string; n: number }[]; dodijeljeni: { v: string; n: number }[] }
 }
