@@ -134,11 +134,13 @@ export function DatumFilter({ od, do: doD, onChange }: { od: string; do: string;
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2 text-xs" style={{ color: '#64748B' }}>
-            <label className="flex-1">Od<input type="date" value={od} max={doD || undefined} onChange={e => onChange(e.target.value, doD)}
-              className="w-full mt-1 px-2 rounded-lg border text-sm" style={polje} /></label>
-            <label className="flex-1">Do<input type="date" value={doD} min={od || undefined} onChange={e => onChange(od, e.target.value)}
-              className="w-full mt-1 px-2 rounded-lg border text-sm" style={polje} /></label>
+          <div className="flex flex-col gap-2 text-xs" style={{ color: '#64748B', borderTop: '1px solid #F1F5F9', paddingTop: 10 }}>
+            <label className="flex items-center gap-2"><span style={{ width: 24 }}>Od</span>
+              <input type="date" value={od} max={doD || undefined} onChange={e => onChange(e.target.value, doD)}
+                className="flex-1 min-w-0 px-2 rounded-lg border text-sm" style={polje} /></label>
+            <label className="flex items-center gap-2"><span style={{ width: 24 }}>Do</span>
+              <input type="date" value={doD} min={od || undefined} onChange={e => onChange(od, e.target.value)}
+                className="flex-1 min-w-0 px-2 rounded-lg border text-sm" style={polje} /></label>
           </div>
           {aktivno && (
             <button type="button" onClick={() => { onChange('', ''); setOpen(false) }} className="text-xs" style={{ color: '#2563EB', marginTop: 10 }}>Poništi datum</button>
