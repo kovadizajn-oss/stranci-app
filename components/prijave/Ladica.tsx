@@ -19,12 +19,11 @@ function waLink(tel: string) {
 
 const PRIKAZ = /\.(pdf|docx|jpe?g|png)$/i
 
-/** Desna ploča s detaljima prijave: status, dodjela, napomena, životopis i navigacija na sljedeću. */
-export default function Ladica({ id, pozicija, ukupno, imena, onZatvori, onPrethodna, onSljedeca, onOtvori, onPromjena, onObrisano }: {
+/** Desna ploča s detaljima prijave: status, napomena, životopis i navigacija na sljedeću. */
+export default function Ladica({ id, pozicija, ukupno, onZatvori, onPrethodna, onSljedeca, onOtvori, onPromjena, onObrisano }: {
   id: string
   pozicija: string                        // npr. "3 / 50"
   ukupno: number
-  imena: string[]                         // dosadašnja imena za "Dodijeljeno"
   onZatvori: () => void
   onPrethodna: (() => void) | null
   onSljedeca: (() => void) | null
@@ -36,7 +35,6 @@ export default function Ladica({ id, pozicija, ukupno, imena, onZatvori, onPreth
   const [ostale, setOstale] = useState<Ostala[]>([])
   const [greska, setGreska] = useState('')
   const [napomena, setNapomena] = useState('')
-  const [dodijeljeno, setDodijeljeno] = useState('')
   const [spremam, setSpremam] = useState('')
   const [pregled, setPregled] = useState(true)
 
@@ -48,7 +46,7 @@ export default function Ladica({ id, pozicija, ukupno, imena, onZatvori, onPreth
       .then(d => {
         if (!ziv) return
         setP(d.prijava); setOstale(d.ostale || [])
-        setNapomena(d.prijava.napomena || ''); setDodijeljeno(d.prijava.dodijeljeno || '')
+        setNapomena(d.prijava.napomena || '')
       })
       .catch(() => { if (ziv) setGreska('Prijavu nije moguće učitati.') })
     return () => { ziv = false }
@@ -66,7 +64,7 @@ export default function Ladica({ id, pozicija, ukupno, imena, onZatvori, onPreth
     return () => document.removeEventListener('keydown', onKey)
   }, [onZatvori, onSljedeca, onPrethodna])
 
-  async function spremi(promjena: Partial<Pick<WebPrijava, 'status' | 'napomena' | 'dodijeljeno'>>, koje: string) {
+  async function spremi(promjena: Partial<Pick<WebPrijava, 'status' | 'napomena'>>, koje: string) {
     if (!p) return
     setSpremam(koje)
     const res = await fetch(`/api/prijave-web/${p.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(promjena) })
@@ -145,16 +143,6 @@ export default function Ladica({ id, pozicija, ukupno, imena, onZatvori, onPreth
                       </button>
                     )
                   })}
-                </div>
-                <div className="flex items-center gap-2 mt-4">
-                  <label htmlFor="kv-dod" className="text-xs font-semibold" style={{ color: '#64748B', width: 90 }}>Dodijeljeno</label>
-                  <input id="kv-dod" list="kv-dod-imena" value={dodijeljeno} placeholder="nitko"
-                    onChange={e => setDodijeljeno(e.target.value)}
-                    onBlur={() => { if (dodijeljeno.trim() !== (p.dodijeljeno || '')) spremi({ dodijeljeno: dodijeljeno.trim() }, 'dod') }}
-                    onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-                    className="flex-1 px-3 rounded-lg border text-sm" style={{ height: 36, borderColor: '#E2E8F0' }} />
-                  <datalist id="kv-dod-imena">{imena.map(i => <option key={i} value={i} />)}</datalist>
-                  {spremam === 'dod' && <span className="text-xs" style={{ color: '#94A3B8' }}>Spremam...</span>}
                 </div>
               </div>
 

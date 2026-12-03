@@ -75,14 +75,13 @@ export type Filteri = {
   hr: '' | 'da' | 'ne'
   put: '' | 'da' | 'ne'
   cv: '' | 'da' | 'ne'
-  dod: string             // '' = svi, '-' = nedodijeljeno
   od: string              // YYYY-MM-DD
   do: string
 }
 
-export const PRAZNI_FILTERI: Filteri = { status: 'Nova', q: '', posao: [], drz: [], isk: [], hr: '', put: '', cv: '', dod: '', od: '', do: '' }
+export const PRAZNI_FILTERI: Filteri = { status: 'Nova', q: '', posao: [], drz: [], isk: [], hr: '', put: '', cv: '', od: '', do: '' }
 
-export const SORTIRANJE = ['created_at', 'ime', 'drzavljanstvo', 'posao', 'iskustvo_red', 'status', 'dodijeljeno'] as const
+export const SORTIRANJE = ['created_at', 'ime', 'drzavljanstvo', 'posao', 'iskustvo_red', 'status'] as const
 export type Sort = typeof SORTIRANJE[number]
 
 export function filteriUParams(f: Filteri, p = new URLSearchParams()) {
@@ -91,7 +90,7 @@ export function filteriUParams(f: Filteri, p = new URLSearchParams()) {
   if (f.posao.length) p.set('posao', f.posao.join('|'))
   if (f.drz.length) p.set('drz', f.drz.join('|'))
   if (f.isk.length) p.set('isk', f.isk.join('|'))
-  for (const k of ['hr', 'put', 'cv', 'dod', 'od', 'do'] as const) if (f[k]) p.set(k, f[k])
+  for (const k of ['hr', 'put', 'cv', 'od', 'do'] as const) if (f[k]) p.set(k, f[k])
   return p
 }
 
@@ -108,14 +107,13 @@ export function filteriIzParams(p: URLSearchParams): Filteri {
     q: (p.get('q') || '').slice(0, 100),
     posao: lista('posao'), drz: lista('drz'), isk: lista('isk'),
     hr: jedno('hr', ['da', 'ne']), put: jedno('put', ['da', 'ne']), cv: jedno('cv', ['da', 'ne']),
-    dod: (p.get('dod') || '').slice(0, 60),
     od: datum('od'), do: datum('do'),
   }
 }
 
 export function brojAktivnihFiltera(f: Filteri) {
   return (f.q ? 1 : 0) + (f.posao.length ? 1 : 0) + (f.drz.length ? 1 : 0) + (f.isk.length ? 1 : 0) +
-    (f.hr ? 1 : 0) + (f.put ? 1 : 0) + (f.cv ? 1 : 0) + (f.dod ? 1 : 0) + (f.od || f.do ? 1 : 0)
+    (f.hr ? 1 : 0) + (f.put ? 1 : 0) + (f.cv ? 1 : 0) + (f.od || f.do ? 1 : 0)
 }
 
 export type Pogled = { id: string; naziv: string; filteri: Filteri }

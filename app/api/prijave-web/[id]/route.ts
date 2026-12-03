@@ -35,7 +35,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     promjena.status = body.status
   }
   if (typeof body.napomena === 'string') promjena.napomena = body.napomena.slice(0, 5000) || null
-  if (typeof body.dodijeljeno === 'string') promjena.dodijeljeno = body.dodijeljeno.trim().slice(0, 60) || null
   if (!Object.keys(promjena).length) return NextResponse.json({ error: 'Nema promjena.' }, { status: 400 })
   const supabase = createAdminClient()
   const { data, error } = await supabase.from('web_prijave').update(promjena).eq('id', id).select('*').single()

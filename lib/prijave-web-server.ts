@@ -29,13 +29,11 @@ export function primijeniFiltere<Q extends { [k: string]: any }>(upit: Q, f: Fil
   if (f.put) q = q.eq('putovnica', f.put === 'da' ? 'Da' : 'Ne')
   if (f.cv === 'da') q = q.not('cv_putanja', 'is', null)
   if (f.cv === 'ne') q = q.is('cv_putanja', null)
-  if (f.dod === '-') q = q.is('dodijeljeno', null)
-  else if (f.dod) q = q.eq('dodijeljeno', f.dod)
   if (f.od) q = q.gte('created_at', `${f.od}T00:00:00${pomakZagreb(f.od)}`)
   if (f.do) { const s = sljedeciDan(f.do); q = q.lt('created_at', `${s}T00:00:00${pomakZagreb(s)}`) }
   const s = f.q.replace(/[,()*%\\:"']/g, ' ').replace(/\s+/g, ' ').trim()
   if (s) {
-    const dijelovi = ['ime', 'email', 'napomena', 'drzavljanstvo', 'zemlja', 'posao', 'dodijeljeno'].map(k => `${k}.ilike.*${s}*`)
+    const dijelovi = ['ime', 'email', 'napomena', 'drzavljanstvo', 'zemlja', 'posao'].map(k => `${k}.ilike.*${s}*`)
     const cifre = s.replace(/\D/g, '').replace(/^00/, '')
     if (cifre.length >= 3) {
       dijelovi.push(`telefon_cifre.ilike.*${cifre}*`)

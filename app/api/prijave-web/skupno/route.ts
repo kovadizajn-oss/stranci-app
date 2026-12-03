@@ -4,7 +4,7 @@ import { requireSession } from '@/lib/session'
 import { STATUSI_PRIJAVE } from '@/lib/prijave-web'
 import { obrisiPrijave } from '@/lib/prijave-web-server'
 
-// Skupne radnje nad označenim prijavama: promjena statusa, dodjela, brisanje.
+// Skupne radnje nad označenim prijavama: promjena statusa, brisanje.
 export async function POST(request: Request) {
   const unauth = await requireSession()
   if (unauth) return unauth
@@ -16,12 +16,6 @@ export async function POST(request: Request) {
   if (body.akcija === 'status') {
     if (!STATUSI_PRIJAVE.includes(body.vrijednost)) return NextResponse.json({ error: 'Nepoznat status.' }, { status: 400 })
     const { error, count } = await supabase.from('web_prijave').update({ status: body.vrijednost }, { count: 'exact' }).in('id', ids)
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json({ ok: true, broj: count })
-  }
-  if (body.akcija === 'dodijeli') {
-    const v = typeof body.vrijednost === 'string' ? body.vrijednost.trim().slice(0, 60) : ''
-    const { error, count } = await supabase.from('web_prijave').update({ dodijeljeno: v || null }, { count: 'exact' }).in('id', ids)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true, broj: count })
   }

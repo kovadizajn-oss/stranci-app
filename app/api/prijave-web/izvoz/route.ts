@@ -10,7 +10,7 @@ import { citajSortiranje, primijeniFiltere } from '@/lib/prijave-web-server'
 const STUPCI: [keyof WebPrijava | 'datum', string][] = [
   ['datum', 'Poslano'], ['ime', 'Ime i prezime'], ['telefon', 'Telefon'], ['email', 'E-mail'],
   ['drzavljanstvo', 'Državljanstvo'], ['zemlja', 'Zemlja boravka'], ['posao', 'Posao'], ['iskustvo', 'Iskustvo'],
-  ['putovnica', 'Važeća putovnica'], ['u_hrvatskoj', 'Sada u Hrvatskoj'], ['status', 'Status'], ['dodijeljeno', 'Dodijeljeno'],
+  ['putovnica', 'Važeća putovnica'], ['u_hrvatskoj', 'Sada u Hrvatskoj'], ['status', 'Status'],
   ['napomena', 'Napomena'], ['cv_naziv', 'Životopis'], ['jezik', 'Obrazac'],
 ]
 

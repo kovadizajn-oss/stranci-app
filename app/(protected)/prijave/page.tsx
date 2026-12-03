@@ -54,8 +54,7 @@ export default function PrijavePage() {
   const [otvoriNakon, setOtvoriNakon] = useState<'prvi' | 'zadnji' | null>(null)
   const [pogledi, setPogledi] = useState<Pogled[]>([])
   const [pogledOtvoren, setPogledOtvoren] = useState(false)
-  const [skupnoMeni, setSkupnoMeni] = useState<'' | 'status' | 'dodijeli'>('')
-  const [skupnoIme, setSkupnoIme] = useState('')
+  const [skupnoMeni, setSkupnoMeni] = useState<'' | 'status'>('')
   const [radim, setRadim] = useState(false)
   const [filtriMob, setFiltriMob] = useState(false)
   const pogledRef = useRef<HTMLDivElement>(null)
@@ -125,11 +124,10 @@ export default function PrijavePage() {
   const ukupno = podaci?.ukupno || 0
   const stranica = Math.max(1, Math.ceil(ukupno / vel))
   const aktivni = brojAktivnihFiltera(f)
-  const imena = (podaci?.opcije.dodijeljeni || []).map(o => o.v)
 
   function sortiraj(s: Sort) {
     if (sort === s) setUzlazno(!uzlazno)
-    else { setSort(s); setUzlazno(s === 'ime' || s === 'drzavljanstvo' || s === 'posao' || s === 'dodijeljeno') }
+    else { setSort(s); setUzlazno(s === 'ime' || s === 'drzavljanstvo' || s === 'posao') }
     setStr(1)
   }
 
@@ -165,13 +163,13 @@ export default function PrijavePage() {
   const naSljedecu = idx >= 0 && idx < redovi.length - 1 ? () => setOtvoren(redovi[idx + 1].id)
     : idx === redovi.length - 1 && str < stranica ? () => { setOtvoriNakon('prvi'); setStr(str + 1) } : null
 
-  async function skupno(akcija: 'status' | 'dodijeli' | 'obrisi', vrijednost?: string) {
+  async function skupno(akcija: 'status' | 'obrisi', vrijednost?: string) {
     const ids = [...odabrani]
     if (!ids.length) return
     if (akcija === 'obrisi' && !confirm(`Trajno obrisati ${ids.length} ${ids.length === 1 ? 'prijavu' : 'prijava'} zajedno sa životopisima?\nOvo se ne može vratiti.`)) return
     setRadim(true)
     const res = await fetch('/api/prijave-web/skupno', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, akcija, vrijednost }) })
-    setRadim(false); setSkupnoMeni(''); setSkupnoIme('')
+    setRadim(false); setSkupnoMeni('')
     if (!res.ok) { alert('Radnja nije uspjela.'); return }
     setOdabrani(new Set()); setOsvjezi(x => x + 1)
   }
@@ -293,8 +291,6 @@ export default function PrijavePage() {
         <FilterDropdown label="U Hrvatskoj" value={f.hr} onChange={v => postavi({ hr: v as Filteri['hr'] })} options={DA_NE} />
         <FilterDropdown label="Putovnica" value={f.put} onChange={v => postavi({ put: v as Filteri['put'] })} options={DA_NE} />
         <FilterDropdown label="Životopis" value={f.cv} onChange={v => postavi({ cv: v as Filteri['cv'] })} options={[{ value: 'da', label: 'Ima' }, { value: 'ne', label: 'Nema' }]} />
-        <FilterDropdown label="Dodijeljeno" value={f.dod} onChange={v => postavi({ dod: v })} allLabel="svi"
-          options={[{ value: '-', label: 'Nitko' }, ...imena.map(v => ({ value: v }))]} />
         <DatumFilter od={f.od} do={f.do} onChange={(od, doD) => postavi({ od, do: doD })} />
         {aktivni > 0 && (
           <button type="button" onClick={ocisti} className="text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap"
@@ -319,18 +315,17 @@ export default function PrijavePage() {
                 <Naslov>U HR</Naslov>
                 <Naslov>Putovnica</Naslov>
                 <Naslov>CV</Naslov>
-                <Naslov s="dodijeljeno">Dodijeljeno</Naslov>
                 <Naslov s="status">Status</Naslov>
                 <Naslov s="created_at">Poslano</Naslov>
               </tr>
             </thead>
             <tbody style={{ opacity: ucitavanje && podaci ? 0.55 : 1, transition: 'opacity 0.15s' }}>
               {!podaci && ucitavanje ? (
-                <tr><td colSpan={11} className="text-center py-12 text-sm" style={{ color: '#94A3B8' }}>Učitavanje...</td></tr>
+                <tr><td colSpan={10} className="text-center py-12 text-sm" style={{ color: '#94A3B8' }}>Učitavanje...</td></tr>
               ) : greska ? (
-                <tr><td colSpan={11} className="text-center py-12 text-sm" style={{ color: '#DC2626' }}>{greska}</td></tr>
+                <tr><td colSpan={10} className="text-center py-12 text-sm" style={{ color: '#DC2626' }}>{greska}</td></tr>
               ) : redovi.length === 0 ? (
-                <tr><td colSpan={11} className="text-center py-12 text-sm" style={{ color: '#94A3B8' }}>
+                <tr><td colSpan={10} className="text-center py-12 text-sm" style={{ color: '#94A3B8' }}>
                   {aktivni || f.status ? 'Nema prijava koje odgovaraju odabiru.' : 'Još nema prijava s weba.'}
                 </td></tr>
               ) : redovi.map(r => {
@@ -374,7 +369,6 @@ export default function PrijavePage() {
                     <td className="px-3 py-2.5 text-sm" title={r.cv_naziv || 'Bez životopisa'}>
                       {r.cv_putanja ? <span style={{ color: '#2563EB' }}>📎</span> : <span style={{ color: '#CBD5E1' }}>—</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-sm whitespace-nowrap" style={{ color: r.dodijeljeno ? '#334155' : '#CBD5E1' }}>{r.dodijeljeno || '—'}</td>
                     <td className="px-3 py-2.5"><Pill s={r.status} /></td>
                     <td className="px-3 py-2.5 text-sm whitespace-nowrap" style={{ color: '#64748B' }}>{kratkiDatum(r.created_at)}</td>
                   </tr>
@@ -421,21 +415,6 @@ export default function PrijavePage() {
               </div>
             )}
           </div>
-          <div className="relative">
-            <button type="button" disabled={radim} onClick={() => setSkupnoMeni(skupnoMeni === 'dodijeli' ? '' : 'dodijeli')} className="text-sm px-3 py-1.5 rounded-lg" style={{ background: '#1E293B' }}>Dodijeli ▾</button>
-            {skupnoMeni === 'dodijeli' && (
-              <div className="absolute bottom-full mb-2 left-0 p-3" style={{ background: 'white', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', width: 240 }}>
-                <input autoFocus list="kv-skupno-imena" value={skupnoIme} onChange={e => setSkupnoIme(e.target.value)} placeholder="Ime osobe"
-                  onKeyDown={e => { if (e.key === 'Enter' && skupnoIme.trim()) skupno('dodijeli', skupnoIme) }}
-                  className="w-full px-3 rounded-lg border text-sm" style={{ height: 34, borderColor: '#E2E8F0', color: '#1E293B' }} />
-                <datalist id="kv-skupno-imena">{imena.map(i => <option key={i} value={i} />)}</datalist>
-                <div className="flex gap-2 mt-2">
-                  <button type="button" disabled={!skupnoIme.trim()} onClick={() => skupno('dodijeli', skupnoIme)} className="text-sm px-3 py-1.5 rounded-lg text-white" style={{ background: '#2563EB', opacity: skupnoIme.trim() ? 1 : 0.5 }}>Dodijeli</button>
-                  <button type="button" onClick={() => skupno('dodijeli', '')} className="text-sm px-3 py-1.5 rounded-lg" style={{ color: '#64748B' }}>Ukloni dodjelu</button>
-                </div>
-              </div>
-            )}
-          </div>
           <a href={izvozHref} className="text-sm px-3 py-1.5 rounded-lg" style={{ background: '#1E293B', color: 'white' }}>⤓ Izvoz u Excel</a>
           <button type="button" disabled={radim} onClick={() => skupno('obrisi')} className="text-sm px-3 py-1.5 rounded-lg" style={{ background: '#7F1D1D' }}>Obriši</button>
           <button type="button" onClick={() => { setOdabrani(new Set()); setSkupnoMeni('') }} className="text-sm px-2 py-1.5" style={{ color: '#94A3B8' }}>Odznači</button>
@@ -447,7 +426,6 @@ export default function PrijavePage() {
           id={otvoren}
           pozicija={idx >= 0 ? String((str - 1) * vel + idx + 1) : '–'}
           ukupno={ukupno}
-          imena={imena}
           onZatvori={() => setOtvoren(null)}
           onPrethodna={naPrethodnu}
           onSljedeca={naSljedecu}
