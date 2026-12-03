@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const navItems = [
   { href: '/dashboard',    label: 'Pregled',      icon: <IconDashboard /> },
@@ -50,6 +50,31 @@ function IconLogout() {
 export default function Sidebar() {
   const pathname = usePathname()
   const [loggingOut, setLoggingOut] = useState(false)
+  const [nove, setNove] = useState(0)
+
+  // broj novih prijava s weba: pri otvaranju, promjeni stranice, povratku na karticu i svake minute
+  useEffect(() => {
+    let ziv = true
+    const ucitaj = () => {
+      if (document.visibilityState === 'hidden') return
+      fetch('/api/prijave-web/nove', { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (ziv && d && typeof d.nove === 'number') setNove(d.nove) })
+        .catch(() => {})
+    }
+    ucitaj()
+    const t = setInterval(ucitaj, 60000)
+    window.addEventListener('prijave-promjena', ucitaj)
+    document.addEventListener('visibilitychange', ucitaj)
+    return () => {
+      ziv = false
+      clearInterval(t)
+      window.removeEventListener('prijave-promjena', ucitaj)
+      document.removeEventListener('visibilitychange', ucitaj)
+    }
+  }, [pathname])
+
+  const oznaka = (href: string) => href === '/prijave' && nove > 0 ? (nove > 99 ? '99+' : String(nove)) : null
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -112,6 +137,12 @@ export default function Sidebar() {
                 )}
                 <span style={{ color: active ? '#60A5FA' : '#475569' }}>{item.icon}</span>
                 {item.label}
+                {oznaka(item.href) && (
+                  <span className="ml-auto text-xs font-semibold rounded-full" title={`${nove} novih prijava`}
+                    style={{ background: '#2563EB', color: 'white', padding: '1px 7px', minWidth: 20, textAlign: 'center' }}>
+                    {oznaka(item.href)}
+                  </span>
+                )}
               </Link>
             )
           })}
@@ -154,7 +185,14 @@ export default function Sidebar() {
                 minWidth: 0,
                 fontWeight: active ? 600 : 400,
               }}>
-              {item.icon}
+              <span style={{ position: 'relative' }}>
+                {item.icon}
+                {oznaka(item.href) && (
+                  <span className="font-semibold rounded-full" style={{ position: 'absolute', top: -6, right: -10, background: '#2563EB', color: 'white', fontSize: 9, padding: '0 4px', minWidth: 14, textAlign: 'center', lineHeight: '14px' }}>
+                    {oznaka(item.href)}
+                  </span>
+                )}
+              </span>
               {'short' in item ? item.short : item.label}
             </Link>
           )

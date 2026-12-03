@@ -131,7 +131,10 @@ export default function PrijavePage() {
     setStr(1)
   }
 
+  const javiPromjenu = () => window.dispatchEvent(new Event('prijave-promjena'))
+
   function azurirajRed(nova: WebPrijava) {
+    javiPromjenu()
     setPodaci(prev => {
       if (!prev) return prev
       const stara = prev.redovi.find(r => r.id === nova.id)
@@ -145,6 +148,7 @@ export default function PrijavePage() {
   }
 
   function makniRed(id: string) {
+    javiPromjenu()
     const idx = redovi.findIndex(r => r.id === id)
     const sljedeci = redovi[idx + 1]?.id || redovi[idx - 1]?.id || null
     setPodaci(prev => {
@@ -171,7 +175,7 @@ export default function PrijavePage() {
     const res = await fetch('/api/prijave-web/skupno', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, akcija, vrijednost }) })
     setRadim(false); setSkupnoMeni('')
     if (!res.ok) { alert('Radnja nije uspjela.'); return }
-    setOdabrani(new Set()); setOsvjezi(x => x + 1)
+    setOdabrani(new Set()); setOsvjezi(x => x + 1); javiPromjenu()
   }
 
   async function spremiPogled() {
