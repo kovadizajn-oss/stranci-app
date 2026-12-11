@@ -58,6 +58,8 @@ export type IzvorObrasca = {
   tvrtka: { naziv: string | null; adresa: string | null; oib?: string | null } | null
   /** Razdoblje ustupanja radnika korisniku (iz podataka o zaposlenju) */
   ustupanje?: { od: string | null; do: string | null } | null
+  /** Sve tvrtke iz Tvrtki (za odabir korisnika u obrascu) */
+  tvrtke?: { naziv: string; adresa: string | null; oib: string | null }[]
 }
 
 export type SekcijaPolja = 'Poslodavac' | 'Korisnik' | 'Radnik' | 'Ostalo'

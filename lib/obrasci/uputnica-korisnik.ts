@@ -32,12 +32,14 @@ export const UPUTNICA_KORISNIK: Obrazac = {
 
   popuni(izvor) {
     const r = izvor.radnik
-    const t = izvor.tvrtka
+    // Kvantus sam nije korisnik: radnik bez tvrtke klijenta ostaje prazan (odabire se u obrascu)
+    const t = izvor.tvrtka && !/kvantus/i.test(izvor.tvrtka.naziv || '') ? izvor.tvrtka : null
+    const opisTvrtke = 'radnik nije ustupljen nijednoj tvrtki: odaberi tvrtku gore ili upiši ručno'
     const period = razdoblje(izvor.ustupanje?.od, izvor.ustupanje?.do)
     return {
-      korisnik_naziv: izBaze(t?.naziv, 'tvrtka kojoj je radnik ustupljen'),
-      korisnik_sjediste: izBaze(t?.adresa, 'adresa tvrtke (Tvrtke)'),
-      korisnik_oib: izBaze(t?.oib, 'OIB tvrtke (Tvrtke)'),
+      korisnik_naziv: izBaze(t?.naziv, opisTvrtke),
+      korisnik_sjediste: izBaze(t?.adresa, 'sjedište tvrtke (upiši ga i u Tvrtke da se ubuduće popuni samo)'),
+      korisnik_oib: izBaze(t?.oib, 'OIB tvrtke (upiši ga i u Tvrtke da se ubuduće popuni samo)'),
       ime_prezime: { value: imePrezime(izvor), nedostaje: nedostaje(!r.prezime && 'prezime') },
       oib_putovnica: izBaze(r.oib || izvor.putovnica?.broj_dokumenta, 'OIB ili broj putovnice'),
       drzavljanstvo: izBaze(drzavaHr(r.drzavljanstvo), 'državljanstvo'),

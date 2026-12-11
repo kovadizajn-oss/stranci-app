@@ -199,6 +199,17 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
                         <p className="text-xs font-semibold uppercase mb-2" style={{ color: '#94A3B8', letterSpacing: '0.04em' }}>
                           {sek === 'Poslodavac' && izvor ? `Poslodavac · ${izvor.poslodavac.tip === 'agencija' ? 'agencija (ustupanje)' : 'tvrtka (izravno zaposlenje)'}` : sek}
                         </p>
+                        {sek === 'Korisnik' && !!izvor?.tvrtke?.length && (
+                          <select className={`${inputCls} mb-3`} style={{ borderColor: '#D1D5DB', background: 'white', color: '#1E293B' }}
+                            value={izvor.tvrtke.find(t => t.naziv === v.korisnik_naziv)?.naziv || ''}
+                            onChange={e => {
+                              const t = izvor.tvrtke?.find(x => x.naziv === e.target.value)
+                              if (t) setV({ ...v, korisnik_naziv: t.naziv, korisnik_sjediste: t.adresa || '', korisnik_oib: t.oib || '' })
+                            }}>
+                            <option value="">Odaberi tvrtku iz Tvrtki…</option>
+                            {izvor.tvrtke.map(t => <option key={t.naziv} value={t.naziv}>{t.naziv}</option>)}
+                          </select>
+                        )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {polja.map(p => {
                             const zuto = fali(p.key)
