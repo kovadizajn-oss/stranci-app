@@ -55,10 +55,12 @@ export type IzvorObrasca = {
     direktor_oib: string | null
   }
   /** Tvrtka u kojoj radnik radi (korisnik kod ustupanja ili poslodavac) */
-  tvrtka: { naziv: string | null; adresa: string | null } | null
+  tvrtka: { naziv: string | null; adresa: string | null; oib?: string | null } | null
+  /** Razdoblje ustupanja radnika korisniku (iz podataka o zaposlenju) */
+  ustupanje?: { od: string | null; do: string | null } | null
 }
 
-export type SekcijaPolja = 'Poslodavac' | 'Radnik' | 'Ostalo'
+export type SekcijaPolja = 'Poslodavac' | 'Korisnik' | 'Radnik' | 'Ostalo'
 
 export type PoljeObrasca = {
   key: string

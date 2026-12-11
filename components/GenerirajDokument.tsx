@@ -7,7 +7,7 @@ import type { Dokument } from '@/lib/dokumenti'
 // "📄 Generiraj dokument": odabir obrasca → provjera podataka (prazno = žuto) → PDF.
 
 const inputCls = 'w-full px-3 py-2 rounded-lg border text-sm'
-const SEKCIJE: SekcijaPolja[] = ['Poslodavac', 'Radnik', 'Ostalo']
+const SEKCIJE: SekcijaPolja[] = ['Poslodavac', 'Korisnik', 'Radnik', 'Ostalo']
 
 function nazivDatoteke(obrazac: Obrazac, ime: string) {
   const cisto = (ime || 'radnik').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_')

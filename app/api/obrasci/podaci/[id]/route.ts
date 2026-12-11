@@ -89,7 +89,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     prethodni_smjestaj: prethodni ? { adresa: adresaStana(prethodni) } : null,
     poslodavac,
     agencija,
-    tvrtka: company || emp.poslodavac ? { naziv: s(company?.naziv) || s(emp.poslodavac), adresa: s(company?.adresa) } : null,
+    tvrtka: company || emp.poslodavac ? { naziv: s(company?.naziv) || s(emp.poslodavac), adresa: s(company?.adresa), oib: s(company?.oib) } : null,
+    ustupanje: emp.ustupanje_od || emp.ustupanje_do ? { od: s(emp.ustupanje_od), do: s(emp.ustupanje_do) } : null,
   }
   return NextResponse.json(izvor)
 }
