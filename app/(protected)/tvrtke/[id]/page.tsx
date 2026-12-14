@@ -45,7 +45,7 @@ export default function CompanyDetail() {
   const [workers, setWorkers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
-  const [editForm, setEditForm] = useState({ naziv: '' })
+  const [editForm, setEditForm] = useState({ naziv: '', oib: '', adresa: '' })
   const [contacts, setContacts] = useState<Contact[]>([])
   const [links, setLinks] = useState<CompanyLink[]>([])
   const [obaveze, setObaveze] = useState<{ id: string; naziv: string; rok: string | null }[]>([])
@@ -78,7 +78,7 @@ export default function CompanyDetail() {
     setContacts(cts || [])
     setLinks(lks || [])
     setObaveze(obs || [])
-    setEditForm({ naziv: co.naziv || '' })
+    setEditForm({ naziv: co.naziv || '', oib: co.oib || '', adresa: co.adresa || '' })
     setLoading(false)
   }
 
@@ -88,9 +88,9 @@ export default function CompanyDetail() {
     await fetch(`/api/companies/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ naziv: editForm.naziv.trim() }),
+      body: JSON.stringify({ naziv: editForm.naziv.trim(), oib: editForm.oib.trim(), adresa: editForm.adresa.trim() }),
     })
-    setCompany((prev: any) => ({ ...prev, ...editForm }))
+    setCompany((prev: any) => ({ ...prev, naziv: editForm.naziv.trim(), oib: editForm.oib.trim() || null, adresa: editForm.adresa.trim() || null }))
     setEditing(false)
     setEditSaving(false)
   }
@@ -121,6 +121,11 @@ export default function CompanyDetail() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold" style={{ color: '#1E293B' }}>{company.naziv}</h1>
+            {(company.oib || company.adresa) && (
+              <p className="text-sm mt-0.5" style={{ color: '#475569' }}>
+                {[company.adresa, company.oib && `OIB: ${company.oib}`].filter(Boolean).join(' · ')}
+              </p>
+            )}
             <p className="text-sm mt-0.5" style={{ color: '#64748B' }}>
               {workers.length} {workers.length === 1 ? 'radnik' : 'radnika'}
               {(() => {
@@ -151,6 +156,18 @@ export default function CompanyDetail() {
               <input className={inputCls} style={inputStyle}
                 value={editForm.naziv}
                 onChange={e => setEditForm(p => ({ ...p, naziv: e.target.value }))} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: '#374151' }}>OIB</label>
+              <input className={inputCls} style={inputStyle} inputMode="numeric" placeholder="11 znamenki"
+                value={editForm.oib}
+                onChange={e => setEditForm(p => ({ ...p, oib: e.target.value }))} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: '#374151' }}>Sjedište (adresa)</label>
+              <input className={inputCls} style={inputStyle} placeholder="npr. Zelena aleja 45, Vukovina"
+                value={editForm.adresa}
+                onChange={e => setEditForm(p => ({ ...p, adresa: e.target.value }))} />
             </div>
           </div>
           <div className="flex items-center justify-between pt-2">

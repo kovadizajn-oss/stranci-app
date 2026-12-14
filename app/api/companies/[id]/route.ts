@@ -39,7 +39,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   // Kontakt osobe su u tablici company_contacts; stara kontakt_* polja mijenjaju se samo ako su poslana
   const update: Record<string, unknown> = { naziv: body.naziv }
-  for (const k of ['kontakt_ime', 'kontakt_telefon', 'kontakt_email']) if (k in body) update[k] = body[k] || null
+  for (const k of ['kontakt_ime', 'kontakt_telefon', 'kontakt_email', 'oib', 'adresa']) if (k in body) update[k] = body[k] || null
   const { error } = await supabase.from('companies').update(update).eq('id', id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

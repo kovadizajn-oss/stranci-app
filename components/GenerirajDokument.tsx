@@ -24,6 +24,7 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
   const [prefill, setPrefill] = useState<Prefill>({})
   const [v, setV] = useState<Record<string, string>>({})
   const [zapamti, setZapamti] = useState(true)
+  const [zapamtiKorisnika, setZapamtiKorisnika] = useState(true)
   const [busy, setBusy] = useState<'' | 'ucitavanje' | 'otvori' | 'preuzmi' | 'spremi'>('')
   const [error, setError] = useState('')
   const [poruka, setPoruka] = useState('')
@@ -52,6 +53,10 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
   }
 
   const poslodavacPromijenjen = !!obrazac && POSLODAVAC_KLJUCEVI.some(k => k in v && v[k] !== (prefill[k]?.value || ''))
+  // Korisnik (tvrtka) iz Tvrtki po nazivu; izmijenjeno sjedište/OIB može se zapamtiti u Tvrtke
+  const korisnikTvrtka = obrazac && 'korisnik_naziv' in v ? izvor?.tvrtke?.find(t => t.naziv === v.korisnik_naziv) || null : null
+  const korisnikPromijenjen = !!korisnikTvrtka && (
+    (v.korisnik_sjediste || '') !== (korisnikTvrtka.adresa || '') || (v.korisnik_oib || '') !== (korisnikTvrtka.oib || ''))
 
   async function pripremi() {
     if (!obrazac || !izvor) throw new Error('Obrazac nije odabran.')
@@ -72,6 +77,19 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
           agencija: izvor.poslodavac.tip === 'agencija' ? { ...izvor.agencija, ...novo } : izvor.agencija,
         })
         setPrefill(p => ({ ...p, ...Object.fromEntries(POSLODAVAC_KLJUCEVI.filter(k => k in v).map(k => [k, { value: v[k] || '' }])) }))
+      }
+    }
+    if (zapamtiKorisnika && korisnikPromijenjen && korisnikTvrtka) {
+      const promjene = { adresa: v.korisnik_sjediste || '', oib: v.korisnik_oib || '' }
+      const res = await fetch('/api/obrasci/poslodavac', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tip: 'tvrtka', company_id: korisnikTvrtka.id, ...promjene }),
+      })
+      if (res.ok) {
+        setIzvor(iz => iz && ({
+          ...iz,
+          tvrtke: iz.tvrtke?.map(t => t.id === korisnikTvrtka.id ? { ...t, adresa: promjene.adresa || null, oib: promjene.oib || null } : t),
+        }))
       }
     }
     const { generiraj } = await import('@/lib/obrasci/generiraj')
@@ -243,6 +261,12 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
                             )
                           })}
                         </div>
+                        {sek === 'Korisnik' && korisnikPromijenjen && korisnikTvrtka && (
+                          <label className="flex items-center gap-2 text-xs mt-2 cursor-pointer" style={{ color: '#475569' }}>
+                            <input type="checkbox" checked={zapamtiKorisnika} onChange={e => setZapamtiKorisnika(e.target.checked)} />
+                            Zapamti sjedište i OIB za {korisnikTvrtka.naziv} (u Tvrtkama), da se sljedeći put popune sami
+                          </label>
+                        )}
                         {sek === 'Poslodavac' && poslodavacPromijenjen && (
                           <label className="flex items-center gap-2 text-xs mt-2 cursor-pointer" style={{ color: '#475569' }}>
                             <input type="checkbox" checked={zapamti} onChange={e => setZapamti(e.target.checked)} />

@@ -22,7 +22,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     supabase.from('postavke').select('vrijednost').eq('kljuc', 'agencija').maybeSingle(),
     supabase.from('employee_assignments').select('datum_do').eq('employee_id', id).eq('faza', 'prijasnje')
       .not('datum_do', 'is', null).order('datum_do', { ascending: false }).limit(1),
-    supabase.from('companies').select('naziv, adresa, oib').order('naziv'),
+    supabase.from('companies').select('id, naziv, adresa, oib').order('naziv'),
   ])
   if (!emp) return NextResponse.json({ error: 'Radnik nije pronađen.' }, { status: 404 })
 
@@ -90,9 +90,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     prethodni_smjestaj: prethodni ? { adresa: adresaStana(prethodni) } : null,
     poslodavac,
     agencija,
-    tvrtka: company || emp.poslodavac ? { naziv: s(company?.naziv) || s(emp.poslodavac), adresa: s(company?.adresa), oib: s(company?.oib) } : null,
+    tvrtka: company || emp.poslodavac ? { naziv: s(company?.naziv) || s(emp.poslodavac), adresa: s(company?.adresa), oib: s(company?.oib), id: company?.id || null } : null,
     ustupanje: emp.ustupanje_od || emp.ustupanje_do ? { od: s(emp.ustupanje_od), do: s(emp.ustupanje_do) } : null,
-    tvrtke: (sveTvrtke || []).filter(t => s(t.naziv)).map(t => ({ naziv: s(t.naziv)!, adresa: s(t.adresa), oib: s(t.oib) })),
+    tvrtke: (sveTvrtke || []).filter(t => s(t.naziv)).map(t => ({ id: t.id, naziv: s(t.naziv)!, adresa: s(t.adresa), oib: s(t.oib) })),
   }
   return NextResponse.json(izvor)
 }

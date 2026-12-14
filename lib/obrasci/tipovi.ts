@@ -55,11 +55,11 @@ export type IzvorObrasca = {
     direktor_oib: string | null
   }
   /** Tvrtka u kojoj radnik radi (korisnik kod ustupanja ili poslodavac) */
-  tvrtka: { naziv: string | null; adresa: string | null; oib?: string | null } | null
+  tvrtka: { naziv: string | null; adresa: string | null; oib?: string | null; id?: string | null } | null
   /** Razdoblje ustupanja radnika korisniku (iz podataka o zaposlenju) */
   ustupanje?: { od: string | null; do: string | null } | null
   /** Sve tvrtke iz Tvrtki (za odabir korisnika u obrascu) */
-  tvrtke?: { naziv: string; adresa: string | null; oib: string | null }[]
+  tvrtke?: { id: string; naziv: string; adresa: string | null; oib: string | null }[]
 }
 
 export type SekcijaPolja = 'Poslodavac' | 'Korisnik' | 'Radnik' | 'Ostalo'
