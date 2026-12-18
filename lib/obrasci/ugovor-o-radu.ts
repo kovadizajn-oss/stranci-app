@@ -58,8 +58,6 @@ const jeVilicar = (r: string) => /vili[cč]/i.test(r)
 /** Datum iz baze (YYYY-MM-DD) ili ručno upisan → "dd.mm.yyyy." */
 const hrDatum = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? datum(d) : d.trim() ? d.trim().replace(/\.?$/, '.') : '')
 const enDatum = (d: string) => hrDatum(d).replace(/\.$/, '')
-/** Mjesto iz adrese ("Zelena aleja 45, Vukovina" → "Vukovina") */
-const mjestoIzAdrese = (a: string | null | undefined) => (a ? a.split(',').slice(1).join(',').trim() || a : '')
 
 export const UGOVOR_O_RADU: Obrazac = {
   id: 'ugovor-o-radu',
@@ -73,7 +71,7 @@ export const UGOVOR_O_RADU: Obrazac = {
     { key: 'korisnik_naziv', label: 'Korisnik (naziv tvrtke)', sekcija: 'Korisnik' },
     { key: 'korisnik_sjediste', label: 'Sjedište korisnika', sekcija: 'Korisnik' },
     { key: 'korisnik_oib', label: 'OIB korisnika', sekcija: 'Korisnik' },
-    { key: 'lokacija', label: 'Lokacija rada', sekcija: 'Korisnik', placeholder: 'npr. Vukovina, Velika Gorica' },
+    { key: 'lokacija', label: 'Lokacija rada (zasad ista kao sjedište korisnika)', sekcija: 'Korisnik', placeholder: 'prazno = sjedište korisnika' },
     { key: 'ime_prezime', label: 'Ime i prezime (kao u putovnici)', sekcija: 'Radnik' },
     { key: 'oib', label: 'OIB', sekcija: 'Radnik' },
     { key: 'adresa', label: 'Adresa', sekcija: 'Radnik', siroko: true, placeholder: 'npr. House 12, Road 5, Mirpur, Dhaka 1216, Bangladesh' },
@@ -110,7 +108,7 @@ export const UGOVOR_O_RADU: Obrazac = {
       korisnik_naziv: izBaze(t?.naziv, opisTvrtke),
       korisnik_sjediste: izBaze(t?.adresa, 'sjedište tvrtke (upiši ga i u Tvrtke da se ubuduće popuni samo)'),
       korisnik_oib: izBaze(t?.oib, 'OIB tvrtke (upiši ga i u Tvrtke da se ubuduće popuni samo)'),
-      lokacija: izBaze(mjestoIzAdrese(t?.adresa), 'lokacija rada'),
+      lokacija: izBaze(t?.adresa, 'lokacija rada (sjedište korisnika)'),
       ime_prezime: { value: imePrezime(izvor), nedostaje: nedostaje(!r.prezime && 'prezime') },
       oib: izBaze(r.oib, 'OIB'),
       adresa: izBaze(r.adresa_domovina, 'adresa u matičnoj zemlji (Uredi radnika → Dodatne informacije)'),
@@ -155,7 +153,7 @@ export const UGOVOR_O_RADU: Obrazac = {
       KORISNIK_NAZIV: v.korisnik_naziv || '',
       KORISNIK_SJEDISTE: v.korisnik_sjediste || '',
       KORISNIK_OIB: v.korisnik_oib || '',
-      LOKACIJA: v.lokacija || '',
+      LOKACIJA: v.lokacija || v.korisnik_sjediste || '',
       TRAJANJE_HR: trajanjeTekst(Number(v.trajanje_godine || 0) * 12 + Number(v.trajanje_mjeseci || 0)).hr,
       TRAJANJE_EN: trajanjeTekst(Number(v.trajanje_godine || 0) * 12 + Number(v.trajanje_mjeseci || 0)).en,
       PLACA: iznos ? iznosHr(iznos) : '________',

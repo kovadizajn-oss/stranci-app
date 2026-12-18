@@ -236,7 +236,7 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
                             value={izvor.tvrtke.find(t => t.naziv === v.korisnik_naziv)?.naziv || ''}
                             onChange={e => {
                               const t = izvor.tvrtke?.find(x => x.naziv === e.target.value)
-                              if (t) setV({ ...v, korisnik_naziv: t.naziv, korisnik_sjediste: t.adresa || '', korisnik_oib: t.oib || '' })
+                              if (t) setV({ ...v, korisnik_naziv: t.naziv, korisnik_sjediste: t.adresa || '', korisnik_oib: t.oib || '', ...('lokacija' in v ? { lokacija: t.adresa || '' } : {}) })
                             }}>
                             <option value="">Odaberi tvrtku iz Tvrtki…</option>
                             {izvor.tvrtke.map(t => <option key={t.naziv} value={t.naziv}>{t.naziv}</option>)}
@@ -266,7 +266,11 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
                                 ) : p.vrsta === 'dugi' ? (
                                   <textarea rows={2} className={inputCls} style={stil} placeholder={p.placeholder} value={v[p.key] || ''} onChange={e => setV({ ...v, [p.key]: e.target.value })} />
                                 ) : (
-                                  <input className={inputCls} style={stil} placeholder={p.placeholder} value={v[p.key] || ''} onChange={e => setV({ ...v, [p.key]: e.target.value })} />
+                                  <input className={inputCls} style={stil} placeholder={p.placeholder} value={v[p.key] || ''} onChange={e => setV({
+                                    ...v, [p.key]: e.target.value,
+                                    // Lokacija rada prati sjedište korisnika dok se ne promijeni ručno
+                                    ...(p.key === 'korisnik_sjediste' && 'lokacija' in v && (v.lokacija || '') === (v.korisnik_sjediste || '') ? { lokacija: e.target.value } : {}),
+                                  })} />
                                 )}
                                 {zuto && prefill[p.key]?.nedostaje && (
                                   <p className="text-xs mt-1" style={{ color: '#A16207' }}>Nedostaje: {prefill[p.key]!.nedostaje}</p>

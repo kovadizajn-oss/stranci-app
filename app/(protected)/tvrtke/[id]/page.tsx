@@ -85,11 +85,17 @@ export default function CompanyDetail() {
   async function handleEditSave() {
     if (!editForm.naziv.trim()) return
     setEditSaving(true)
-    await fetch(`/api/companies/${id}`, {
+    const res = await fetch(`/api/companies/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ naziv: editForm.naziv.trim(), oib: editForm.oib.trim(), adresa: editForm.adresa.trim() }),
     })
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}))
+      alert('Spremanje nije uspjelo: ' + (d.error || res.status))
+      setEditSaving(false)
+      return
+    }
     setCompany((prev: any) => ({ ...prev, naziv: editForm.naziv.trim(), oib: editForm.oib.trim() || null, adresa: editForm.adresa.trim() || null }))
     setEditing(false)
     setEditSaving(false)
