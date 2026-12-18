@@ -225,3 +225,11 @@ export function zastavaIndeks(hr: string | null | undefined): number | null {
   const d = poHr.get(hr.trim().toLowerCase())
   return d ? d[3] : null
 }
+
+/** Naziv države na engleskom (prihvaća HR ili EN naziv); nepoznato vraća kako je upisano. */
+export function drzavaEn(v: string | null | undefined): string | null {
+  if (!v) return null
+  const k = v.trim().toLowerCase()
+  const d = poHr.get(k) || poEn.get(k)
+  return d ? d[2] : v.trim()
+}
