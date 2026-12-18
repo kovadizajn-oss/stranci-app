@@ -1,5 +1,6 @@
 import type { Crtanje, Obrazac } from './tipovi'
 import { danas, datum, imeRadnika, izBaze, nedostaje, prezimeRadnika, rucno, spoji } from './pomocne'
+import { drzavaHr } from '../drzave'
 
 // Obrazac 16a — Prijava/odjava smještaja, boravišta i prebivališta (državljani trećih zemalja).
 // Skenirani PDF 595 x 842 pt, 2 stranice (prijava + potvrda).
@@ -59,10 +60,10 @@ export const OBRAZAC_16A: Obrazac = {
       prezime: izBaze(prezimeRadnika(izvor), 'prezime'),
       ime: izBaze(imeRadnika(izvor), 'ime'),
       mjesto_drzava_datum: {
-        value: spoji(r.mjesto_rodjenja, r.drzava_rodjenja, datum(r.datum_rodjenja)),
+        value: spoji(r.mjesto_rodjenja, drzavaHr(r.drzava_rodjenja), datum(r.datum_rodjenja)),
         nedostaje: nedostaje(!r.mjesto_rodjenja && 'mjesto rođenja', !r.drzava_rodjenja && 'država', !r.datum_rodjenja && 'datum rođenja'),
       },
-      drzavljanstvo: izBaze(r.drzavljanstvo, 'državljanstvo'),
+      drzavljanstvo: izBaze(drzavaHr(r.drzavljanstvo), 'državljanstvo'),
       putna_isprava: { value: put?.broj_dokumenta ? `Putovnica, br. ${put.broj_dokumenta}` : '', nedostaje: put?.broj_dokumenta ? undefined : 'broj putovnice' },
       viza: { value: '' },
       ulazak: rucno(),

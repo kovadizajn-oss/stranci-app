@@ -1,5 +1,6 @@
 import type { Obrazac } from './tipovi'
 import { danas, datum, imePrezime, izBaze, nedostaje, poslodavacPolja, poslodavacPrefill, rucno, spoji } from './pomocne'
+import { drzavaHr } from '../drzave'
 
 // Obrazac EP-I — Uputnica za zdravstveni pregled (produljenje privremenog boravka).
 // Službeni PDF 612 x 792 pt.
@@ -61,18 +62,19 @@ export const UPUTNICA_EP1: Obrazac = {
         ].filter(Boolean).join(' / '),
         nedostaje: nedostaje(!r.oib && 'OIB', !put?.broj_dokumenta && 'broj putovnice', !put?.mjesto_izdavanja && 'mjesto izdavanja putovnice'),
       },
-      zemlja: izBaze(r.drzava_rodjenja, 'država'),
+      zemlja: izBaze(drzavaHr(r.drzavljanstvo || r.drzava_rodjenja), 'država'),
       zadnji_boravak: rucno(),
       rad_izvan: rucno(),
       posao: izBaze(r.radno_mjesto, 'radno mjesto'),
       adresa_kontakt: {
-        value: spoji(r.adresa_smjestaja, r.telefon && `tel. ${r.telefon}`),
-        nedostaje: nedostaje(!r.adresa_smjestaja && 'adresa', !r.telefon && 'telefon'),
+        value: spoji(izvor.smjestaj?.adresa || r.adresa_smjestaja, r.telefon && `tel. ${r.telefon}`),
+        nedostaje: nedostaje(!(izvor.smjestaj?.adresa || r.adresa_smjestaja) && 'adresa', !r.telefon && 'telefon'),
       },
       datum: { value: danas() },
       smjestaj: { value: izvor.u_smjestaju ? 'c' : '', nedostaje: izvor.u_smjestaju ? undefined : 'odaberi' },
       smjestaj_drugo: { value: '' },
-      razlog: { value: '', nedostaje: 'odaberi' },
+      // Prva dozvola ako radnik još nema boravišnu/radnu dozvolu, inače kontrolni pregled
+      razlog: { value: izvor.boravisna ? 'b' : 'a' },
       zadnji_pregled: {
         value: spoji(datum(lij?.datum_izdavanja), lij?.mjesto_izdavanja),
         nedostaje: nedostaje(!lij?.datum_izdavanja && 'datum', !lij?.mjesto_izdavanja && 'ustanova'),

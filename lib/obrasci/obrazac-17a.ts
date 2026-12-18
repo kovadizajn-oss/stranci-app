@@ -1,5 +1,7 @@
 import type { Crtanje, Obrazac } from './tipovi'
 import { danas, datum, imeRadnika, izBaze, poslodavacPolja, poslodavacPrefill, prezimeRadnika } from './pomocne'
+import { drzavaHr } from '../drzave'
+import { policijskaUprava } from './policijske-uprave'
 
 // Obrazac 17a — Izjava o primjerenom smještaju (uz zahtjev za dozvolu za boravak i rad).
 // PDF 595 x 842 pt, 1 stranica.
@@ -41,9 +43,10 @@ export const OBRAZAC_17A: Obrazac = {
       ime: izBaze(imeRadnika(izvor), 'ime'),
       datum_rodjenja: izBaze(datum(r.datum_rodjenja), 'datum rođenja'),
       mjesto_rodjenja: izBaze(r.mjesto_rodjenja, 'mjesto rođenja'),
-      drzavljanstvo: izBaze(r.drzavljanstvo, 'državljanstvo'),
+      drzavljanstvo: izBaze(drzavaHr(r.drzavljanstvo), 'državljanstvo'),
       adresa_smjestaja: izBaze(izvor.smjestaj?.adresa || r.adresa_smjestaja, 'adresa smještaja'),
-      tijelo: { value: 'Policijska uprava zagrebačka' },
+      // Policijska uprava prema mjestu smještaja (kao u obrascu 2a); ako mjesto nije prepoznato, zagrebačka
+      tijelo: { value: policijskaUprava(izvor.smjestaj?.adresa || r.adresa_smjestaja) || 'Policijska uprava zagrebačka' },
       mjesto: { value: 'Zagrebu' },
       datum: { value: danas() },
     }
