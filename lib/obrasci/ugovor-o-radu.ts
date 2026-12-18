@@ -7,20 +7,39 @@ import { iznosEn, iznosHr, procitajIznos, slovimaEn, slovimaHr } from './slovima
 // Word predložak (verzija prosinac 2026.) s oznakama {{...}} na mjestima koja su u predlošku bila u [zagradama].
 // Radno vrijeme (dvije smjene) je u predlošku; mijenja se u Wordu nakon preuzimanja.
 
-const TRAJANJE: Record<string, { hr: string; en: string }> = {
-  '1': { hr: '1 (jedne) godine', en: '1 (one) year' },
-  '2': { hr: '2 (dvije) godine', en: '2 (two) years' },
-  '3': { hr: '3 (tri) godine', en: '3 (three) years' },
+// Trajanje do 3 godine, po mjesecima (npr. 1 godina i 1 mjesec).
+const BROJ_HR = ['', 'jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam', 'devet', 'deset', 'jedanaest']
+const BROJ_EN = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven']
+const MAX_MJESECI = 36
+
+/** "1 (jedne) godine i 1 (jednog) mjeseca" / "1 (one) year and 1 (one) month" */
+export function trajanjeTekst(ukupnoMjeseci: number) {
+  const n = Math.min(MAX_MJESECI, Math.max(1, Math.round(ukupnoMjeseci) || MAX_MJESECI))
+  const g = Math.floor(n / 12), m = n % 12
+  const hr: string[] = [], en: string[] = []
+  if (g) {
+    hr.push(g === 1 ? '1 (jedne) godine' : g === 2 ? '2 (dvije) godine' : '3 (tri) godine')
+    en.push(`${g} (${BROJ_EN[g]}) year${g > 1 ? 's' : ''}`)
+  }
+  if (m) {
+    hr.push(m === 1 ? '1 (jednog) mjeseca' : `${m} (${BROJ_HR[m]}) ${m <= 4 ? 'mjeseca' : 'mjeseci'}`)
+    en.push(`${m} (${BROJ_EN[m]}) month${m > 1 ? 's' : ''}`)
+  }
+  return { hr: hr.join(' i '), en: en.join(' and ') }
 }
+
 /** Osnovna bruto plaća koja se upisuje ako se ne promijeni */
 const PLACA = '1.130,00'
 
-/** Trajanje u godinama iz razdoblja ustupanja (1–3), ili null */
-function godineIzRazdoblja(od: string | null | undefined, doD: string | null | undefined) {
+/** Trajanje u mjesecima iz razdoblja ustupanja (1–36), ili null */
+function mjeseciIzRazdoblja(od: string | null | undefined, doD: string | null | undefined) {
   if (!od || !doD) return null
-  const dana = (new Date(doD).getTime() - new Date(od).getTime()) / 86400000
-  if (!(dana > 0)) return null
-  return String(Math.min(3, Math.max(1, Math.round(dana / 365))))
+  const a = new Date(od), b = new Date(doD)
+  if (isNaN(a.getTime()) || isNaN(b.getTime()) || b <= a) return null
+  let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth())
+  if (b.getDate() - a.getDate() >= 15) m += 1 // npr. 1.1.–31.1. = 1 mjesec
+  else if (b.getDate() - a.getDate() <= -15) m -= 1
+  return Math.min(MAX_MJESECI, Math.max(1, m))
 }
 
 /** Poslovi za viličariste točno kako su u predlošku */
@@ -68,8 +87,12 @@ export const UGOVOR_O_RADU: Obrazac = {
     { key: 'poslovi_opis_en', label: 'Opis poslova (engleski, u zagradi)', sekcija: 'Ostalo', vrsta: 'dugi' },
     { key: 'placa', label: 'Osnovna bruto plaća (EUR)', sekcija: 'Ostalo', placeholder: 'npr. 1.130,00 — slovima se upiše samo' },
     {
-      key: 'trajanje', label: 'Trajanje ugovora', sekcija: 'Ostalo', vrsta: 'izbor',
-      opcije: [{ value: '1', label: '1 godina' }, { value: '2', label: '2 godine' }, { value: '3', label: '3 godine' }],
+      key: 'trajanje_godine', label: 'Trajanje ugovora — godine (najviše 3 godine ukupno)', sekcija: 'Ostalo', vrsta: 'izbor',
+      opcije: ['0', '1', '2', '3'].map(g => ({ value: g, label: g === '1' ? '1 godina' : `${g} godine` })),
+    },
+    {
+      key: 'trajanje_mjeseci', label: 'Trajanje ugovora — mjeseci', sekcija: 'Ostalo', vrsta: 'izbor',
+      opcije: Array.from({ length: 12 }, (_, m) => ({ value: String(m), label: m === 1 ? '1 mjesec' : m >= 2 && m <= 4 ? `${m} mjeseca` : `${m} mjeseci` })),
     },
     { key: 'datum_sklapanja', label: 'Datum sklapanja', sekcija: 'Ostalo' },
     { key: 'pocetak', label: 'Očekivani početak rada', sekcija: 'Ostalo' },
@@ -100,7 +123,10 @@ export const UGOVOR_O_RADU: Obrazac = {
       poslovi_opis: { value: vilicar ? VILICAR.opisHr.trim() : '' },
       poslovi_opis_en: { value: vilicar ? VILICAR.opisEn.trim() : '' },
       placa: { value: PLACA },
-      trajanje: { value: godineIzRazdoblja(izvor.ustupanje?.od, izvor.ustupanje?.do) || '3' },
+      ...(() => {
+        const n = mjeseciIzRazdoblja(izvor.ustupanje?.od, izvor.ustupanje?.do) || MAX_MJESECI
+        return { trajanje_godine: { value: String(Math.floor(n / 12)) }, trajanje_mjeseci: { value: String(n % 12) } }
+      })(),
       datum_sklapanja: { value: danas() },
       pocetak: izvor.ustupanje?.od || r.zaposlen_od ? { value: datum(izvor.ustupanje?.od || r.zaposlen_od) } : rucno(),
     }
@@ -130,8 +156,8 @@ export const UGOVOR_O_RADU: Obrazac = {
       KORISNIK_SJEDISTE: v.korisnik_sjediste || '',
       KORISNIK_OIB: v.korisnik_oib || '',
       LOKACIJA: v.lokacija || '',
-      TRAJANJE_HR: (TRAJANJE[v.trajanje] || TRAJANJE['3']).hr,
-      TRAJANJE_EN: (TRAJANJE[v.trajanje] || TRAJANJE['3']).en,
+      TRAJANJE_HR: trajanjeTekst(Number(v.trajanje_godine || 0) * 12 + Number(v.trajanje_mjeseci || 0)).hr,
+      TRAJANJE_EN: trajanjeTekst(Number(v.trajanje_godine || 0) * 12 + Number(v.trajanje_mjeseci || 0)).en,
       PLACA: iznos ? iznosHr(iznos) : '________',
       PLACA_SLOVIMA: iznos ? slovimaHr(iznos) : '________________',
       PLACA_EN: iznos ? iznosEn(iznos) : '________',
