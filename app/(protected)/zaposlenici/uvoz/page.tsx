@@ -31,6 +31,8 @@ type DokumentInfo = {
   kategorija: 'osobni' | 'prateci' | null
   dokument_vrijedi_do: string | null
   datum_izdavanja: string | null
+  broj_dokumenta?: string | null
+  mjesto_izdavanja?: string | null
   file_index?: number | null
 }
 
@@ -237,6 +239,9 @@ export default function UvozZaposlenika() {
           kategorija: doc.kategorija,
           datum_izdavanja: doc.datum_izdavanja || null,
           datum_isteka: doc.dokument_vrijedi_do || null,
+          broj_dokumenta: doc.broj_dokumenta || null,
+          mjesto_izdavanja: doc.mjesto_izdavanja || null,
+          ...(doc.dokument_naziv === 'Putovnica' ? { ime_u_dokumentu: extracted?.ime || null, prezime_u_dokumentu: extracted?.prezime || null } : {}),
           file_url: fileUrl,
         }),
       })

@@ -10,7 +10,10 @@ export const datum = (d: string | null | undefined) => formatDatum(d)
 export const datumBezTocke = (d: string | null | undefined) => formatDatum(d).replace(/\.$/, '')
 export const spoji = (...d: (string | null | undefined | false)[]) => d.filter(Boolean).join(', ')
 export const nedostaje = (...d: (string | false | null | undefined)[]) => d.filter(Boolean).join(', ') || undefined
-export const imePrezime = (i: IzvorObrasca) => [i.radnik.ime, i.radnik.prezime].filter(Boolean).join(' ')
+/** Ime i prezime kako pišu u putovnici; ako putovnica nije pročitana, iz podataka radnika */
+export const imeRadnika = (i: IzvorObrasca) => i.putovnica?.ime || i.radnik.ime
+export const prezimeRadnika = (i: IzvorObrasca) => i.putovnica?.prezime || i.radnik.prezime
+export const imePrezime = (i: IzvorObrasca) => [imeRadnika(i), prezimeRadnika(i)].filter(Boolean).join(' ')
 
 /** Polje koje se uvijek upisuje ručno */
 export const rucno = (value = '') => ({ value, nedostaje: value ? undefined : 'upiši ručno' })

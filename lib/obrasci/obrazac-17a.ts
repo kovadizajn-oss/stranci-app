@@ -1,5 +1,5 @@
 import type { Crtanje, Obrazac } from './tipovi'
-import { danas, datum, izBaze, poslodavacPolja, poslodavacPrefill } from './pomocne'
+import { danas, datum, imeRadnika, izBaze, poslodavacPolja, poslodavacPrefill, prezimeRadnika } from './pomocne'
 
 // Obrazac 17a — Izjava o primjerenom smještaju (uz zahtjev za dozvolu za boravak i rad).
 // PDF 595 x 842 pt, 1 stranica.
@@ -37,8 +37,8 @@ export const OBRAZAC_17A: Obrazac = {
     const r = izvor.radnik
     return {
       ...poslodavacPrefill(izvor, ['naziv', 'adresa', 'oib', 'email', 'telefon']),
-      prezime: izBaze(r.prezime, 'prezime'),
-      ime: izBaze(r.ime, 'ime'),
+      prezime: izBaze(prezimeRadnika(izvor), 'prezime'),
+      ime: izBaze(imeRadnika(izvor), 'ime'),
       datum_rodjenja: izBaze(datum(r.datum_rodjenja), 'datum rođenja'),
       mjesto_rodjenja: izBaze(r.mjesto_rodjenja, 'mjesto rođenja'),
       drzavljanstvo: izBaze(r.drzavljanstvo, 'državljanstvo'),

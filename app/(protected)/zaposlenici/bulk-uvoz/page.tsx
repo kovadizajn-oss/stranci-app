@@ -229,6 +229,9 @@ export default function BulkUvoz() {
             kategorija: doc.kategorija,
             datum_izdavanja: doc.datum_izdavanja || null,
             datum_isteka: doc.dokument_vrijedi_do || null,
+            broj_dokumenta: doc.broj_dokumenta || null,
+            mjesto_izdavanja: doc.mjesto_izdavanja || null,
+            ...(doc.dokument_naziv === 'Putovnica' ? { ime_u_dokumentu: w.ime || null, prezime_u_dokumentu: w.prezime || null } : {}),
             file_url: fileUrl,
           }),
         })

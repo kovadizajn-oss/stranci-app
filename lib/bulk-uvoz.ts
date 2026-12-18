@@ -97,6 +97,8 @@ export type RadnikIzAnalize = {
     kategorija: 'osobni' | 'prateci' | null
     dokument_vrijedi_do: string | null
     datum_izdavanja: string | null
+    broj_dokumenta?: string | null
+    mjesto_izdavanja?: string | null
     file_index: number | null
   }[]
 }

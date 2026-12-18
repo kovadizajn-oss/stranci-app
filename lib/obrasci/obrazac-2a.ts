@@ -1,5 +1,5 @@
 import type { Crtanje, Obrazac } from './tipovi'
-import { danas, datum, izBaze, poslodavacPolja, poslodavacPrefill, rucno, spoji } from './pomocne'
+import { danas, datum, imeRadnika, izBaze, poslodavacPolja, poslodavacPrefill, prezimeRadnika, rucno, spoji } from './pomocne'
 import { drzavaHr } from '../drzave'
 import { policijskaUprava } from './policijske-uprave'
 
@@ -89,9 +89,9 @@ export const OBRAZAC_2A: Obrazac = {
     return {
       vrsta: { value: izvor.boravisna ? 'produljenje' : 'prvo' },
       tijelo: izBaze(policijskaUprava(adresaHr), 'policijska uprava (mjesto smještaja nije prepoznato)'),
-      prezime: izBaze(r.prezime, 'prezime'),
+      prezime: izBaze(prezimeRadnika(izvor), 'prezime'),
       bivse_prezime: { value: r.bivse_prezime || '' },
-      ime: izBaze(r.ime, 'ime'),
+      ime: izBaze(imeRadnika(izvor), 'ime'),
       ime_oca: izBaze(r.ime_oca, 'ime oca (Uredi radnika)'),
       drzava_oca: { value: drzavaRod },
       ime_majke: izBaze(r.ime_majke, 'ime majke (Uredi radnika)'),

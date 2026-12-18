@@ -84,6 +84,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     putovnica: putovnica ? {
       broj_dokumenta: s(putovnica.broj_dokumenta), mjesto_izdavanja: s(putovnica.mjesto_izdavanja),
       datum_izdavanja: s(putovnica.datum_izdavanja), datum_isteka: s(putovnica.datum_isteka),
+      ...('ime_u_dokumentu' in putovnica ? { ime: s(putovnica.ime_u_dokumentu), prezime: s(putovnica.prezime_u_dokumentu) } : {}),
+      ima_datoteku: !!putovnica.file_url,
     } : null,
     boravisna: boravisna ? { naziv: s(boravisna.naziv), broj_dokumenta: s(boravisna.broj_dokumenta), datum_isteka: s(boravisna.datum_isteka) } : null,
     lijecnicki: lijecnicki ? { datum_izdavanja: s(lijecnicki.datum_izdavanja), mjesto_izdavanja: s(lijecnicki.mjesto_izdavanja) } : null,

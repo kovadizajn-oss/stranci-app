@@ -36,10 +36,21 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
     try {
       let iz = izvor
       if (!iz) {
-        const res = await fetch(`/api/obrasci/podaci/${employeeId}`)
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'Podaci radnika se ne mogu učitati.')
-        iz = data as IzvorObrasca
+        const ucitaj = async () => {
+          const res = await fetch(`/api/obrasci/podaci/${employeeId}`)
+          const data = await res.json()
+          if (!res.ok) throw new Error(data.error || 'Podaci radnika se ne mogu učitati.')
+          return data as IzvorObrasca
+        }
+        iz = await ucitaj()
+        // Putovnica bez broja ili bez imena iz putovnice: pročitaj je jednom (podaci se spreme za ubuduće)
+        const p = iz.putovnica
+        if (p?.ima_datoteku && (!p.broj_dokumenta || ('ime' in p && !p.ime))) {
+          setPoruka('Čitam putovnicu (broj, ime i prezime)…')
+          const res = await fetch(`/api/obrasci/procitaj-putovnicu/${employeeId}`, { method: 'POST' })
+          if (res.ok) iz = await ucitaj()
+          setPoruka('')
+        }
         setIzvor(iz)
       }
       const p = o.popuni(iz)
@@ -192,6 +203,9 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
             <div className="flex-1 overflow-y-auto px-5 py-4">
               {!obrazac ? (
                 <div className="flex flex-col gap-2">
+                  {busy === 'ucitavanje' && poruka && (
+                    <p className="text-sm px-3 py-2 rounded-lg" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>{poruka}</p>
+                  )}
                   {OBRASCI.map(o => (
                     <button key={o.id} type="button" onClick={() => odaberi(o)} disabled={busy === 'ucitavanje'}
                       className="text-left flex items-center gap-3 p-3.5 rounded-xl transition-colors hover:bg-slate-50"

@@ -1,5 +1,5 @@
 import type { ObrazacPopis } from './tipovi'
-import { datum, izBaze, nedostaje } from './pomocne'
+import { datum, imeRadnika, izBaze, nedostaje, prezimeRadnika } from './pomocne'
 
 // Popis radnika za liječnički pregled (Kvantusova "špranca", Word, položeno A4).
 // Jedan redak tablice po radniku.
@@ -27,8 +27,8 @@ export const POPIS_LIJECNICKI: ObrazacPopis = {
   redak(izvor) {
     const r = izvor.radnik
     return {
-      ime: izBaze(r.ime, 'ime'),
-      prezime: izBaze(r.prezime, 'prezime'),
+      ime: izBaze(imeRadnika(izvor), 'ime'),
+      prezime: izBaze(prezimeRadnika(izvor), 'prezime'),
       ime_oca: izBaze(r.ime_oca, 'ime oca'),
       datum_rodjenja: izBaze(datum(r.datum_rodjenja), 'datum rođenja'),
       mjesto_rodjenja: izBaze(r.mjesto_rodjenja, 'mjesto rođenja'),

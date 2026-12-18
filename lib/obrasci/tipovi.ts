@@ -27,7 +27,13 @@ export type IzvorObrasca = {
     bracno_stanje?: string | null
     email?: string | null
   }
-  putovnica: { broj_dokumenta: string | null; mjesto_izdavanja: string | null; datum_izdavanja: string | null; datum_isteka: string | null } | null
+  putovnica: {
+    broj_dokumenta: string | null; mjesto_izdavanja: string | null; datum_izdavanja: string | null; datum_isteka: string | null
+    /** Ime i prezime kako pišu u putovnici (ako su pročitani) */
+    ime?: string | null; prezime?: string | null
+    /** Ima li putovnica priloženu datoteku (može se pročitati) */
+    ima_datoteku?: boolean
+  } | null
   /** Najnovija boravišna / dozvola za boravak i rad */
   boravisna: { naziv: string | null; broj_dokumenta: string | null; datum_isteka: string | null } | null
   lijecnicki: { datum_izdavanja: string | null; mjesto_izdavanja: string | null } | null
