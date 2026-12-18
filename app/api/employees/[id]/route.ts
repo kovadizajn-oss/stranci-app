@@ -1,3 +1,4 @@
+import { NOVA_POLJA_RADNIKA, dodatnaPolja, nedostajuStupci } from '@/lib/radnik-dodatno'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-server'
 import { requireSession } from '@/lib/session'
@@ -35,7 +36,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const supabase = createAdminClient()
   const body = await request.json()
 
-  const { error } = await supabase.from('employees').update({
+  const promjena = {
     ime: body.ime,
     prezime: body.prezime,
     drzava_rodjenja: body.drzava_rodjenja || null,
@@ -59,7 +60,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       ustupanje_od: body.ustupanje_od || null,
       ustupanje_do: body.ustupanje_do || null,
     } : {}),
-  }).eq('id', id)
+    ...dodatnaPolja(body),
+  }
+  let { error } = await supabase.from('employees').update(promjena).eq('id', id)
+  // Ako novi stupci (spol, ime majke...) još nisu dodani u bazu, spremi bez njih
+  if (error && nedostajuStupci(error.message)) {
+    const bez: Record<string, unknown> = { ...promjena }
+    for (const k of NOVA_POLJA_RADNIKA) delete bez[k]
+    ;({ error } = await supabase.from('employees').update(bez).eq('id', id))
+  }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })

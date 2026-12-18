@@ -1,3 +1,4 @@
+import { NOVA_POLJA_RADNIKA, dodatnaPolja, nedostajuStupci } from '@/lib/radnik-dodatno'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-server'
 import { requireSession } from '@/lib/session'
@@ -80,9 +81,7 @@ export async function POST(request: Request) {
   const supabase = createAdminClient()
   const body = await request.json()
 
-  const { data, error } = await supabase
-    .from('employees')
-    .insert({
+  const red = {
       ime: body.ime,
       prezime: body.prezime,
       drzava_rodjenja: body.drzava_rodjenja || null,
@@ -102,9 +101,15 @@ export async function POST(request: Request) {
         ustupanje_od: body.ustupanje_od || null,
         ustupanje_do: body.ustupanje_do || null,
       } : {}),
-    })
-    .select('id')
-    .single()
+      ...dodatnaPolja(body),
+  }
+  let { data, error } = await supabase.from('employees').insert(red).select('id').single()
+  // Ako novi stupci (spol, ime majke...) još nisu dodani u bazu, spremi bez njih
+  if (error && nedostajuStupci(error.message)) {
+    const bez: Record<string, unknown> = { ...red }
+    for (const k of NOVA_POLJA_RADNIKA) delete bez[k]
+    ;({ data, error } = await supabase.from('employees').insert(bez).select('id').single())
+  }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)

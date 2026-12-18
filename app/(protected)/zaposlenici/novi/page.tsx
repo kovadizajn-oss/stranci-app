@@ -151,6 +151,7 @@ function NoviZaposlenik() {
     email: '', telefon: '', adresa_smjestaja: '',
     ime_oca: searchParams.get('ime_oca') || '',
     iban: '',
+    spol: searchParams.get('spol') || '',
   })
   const [radnoMjesto, setRadnoMjesto] = useState(searchParams.get('radno_mjesto') || '')
   const [osobniDocs, setOsobniDocs] = useState<NewDoc[]>([])
@@ -189,6 +190,7 @@ function NoviZaposlenik() {
           telefon: extra.telefon || null,
           adresa_smjestaja: extra.adresa_smjestaja || null,
           ime_oca: extra.ime_oca || null,
+          ...(extra.spol ? { spol: extra.spol } : {}),
           iban: extra.iban || null,
           company_id: companyId || null,
           poslodavac: companies.find(c => c.id === companyId)?.naziv || null,

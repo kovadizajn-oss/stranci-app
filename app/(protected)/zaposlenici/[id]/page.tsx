@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { BRACNO_STANJE_OPCIJE, SPOL_OPCIJE } from '@/lib/radnik-dodatno'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AGENCIJA, VRSTA_BADGE, VRSTA_LABEL, type VrstaZaposlenja } from '@/lib/zaposlenje'
@@ -157,7 +158,7 @@ export default function EmployeeDetail() {
   const [success, setSuccess] = useState(false)
 
   const [form, setForm] = useState({ ime: '', prezime: '', drzava_rodjenja: '', datum_rodjenja: '', mjesto_rodjenja: '', drzavljanstvo: '', oib: '', status_zaposlenika: 'Aktivan', poslodavac: '', radno_mjesto: '' })
-  const [extra, setExtra] = useState({ email: '', telefon: '', adresa_smjestaja: '', ime_oca: '', iban: '', adresa_domovina: '', strucna_sprema: '' })
+  const [extra, setExtra] = useState({ email: '', telefon: '', adresa_smjestaja: '', ime_oca: '', iban: '', adresa_domovina: '', strucna_sprema: '', spol: '', ime_majke: '', bivse_prezime: '', bracno_stanje: '' })
   const [companies, setCompanies] = useState<{ id: string; naziv: string }[]>([])
   const [companyId, setCompanyId] = useState<string>('')
   const [poslodavacManual, setPoslodavacManual] = useState('')
@@ -218,6 +219,7 @@ export default function EmployeeDetail() {
       if (d.oib)             setForm(p => ({ ...p, oib:            p.oib            || d.oib }))
       if (d.radno_mjesto)    setForm(p => ({ ...p, radno_mjesto:   p.radno_mjesto   || d.radno_mjesto }))
       if (d.ime_oca)         setExtra(p => ({ ...p, ime_oca:       p.ime_oca        || d.ime_oca }))
+      if (d.spol)            setExtra(p => ({ ...p, spol:          p.spol           || d.spol }))
 
       // Pronađeni dokumenti -> nacrti u listi desno, sa skeniranom datotekom kao preslikom
       const nacrti: DokumentNacrt[] = (d.dokumenti || []).map((doc: any, i: number) => ({
@@ -255,7 +257,7 @@ export default function EmployeeDetail() {
       const { employee: emp, documents: docs, vacations: vacs, sick_leaves: sick } = await res.json()
 
       setForm({ ime: emp.ime || '', prezime: emp.prezime || '', drzava_rodjenja: emp.drzava_rodjenja || '', datum_rodjenja: emp.datum_rodjenja || '', mjesto_rodjenja: emp.mjesto_rodjenja || '', drzavljanstvo: emp.drzavljanstvo || '', oib: emp.oib || '', status_zaposlenika: emp.status_zaposlenika || 'Aktivan', poslodavac: emp.poslodavac || '', radno_mjesto: emp.radno_mjesto || '' })
-      setExtra({ email: emp.email || '', telefon: emp.telefon || '', adresa_smjestaja: emp.adresa_smjestaja || '', ime_oca: emp.ime_oca || '', iban: emp.iban || '', adresa_domovina: emp.adresa_domovina || '', strucna_sprema: emp.strucna_sprema || '' })
+      setExtra({ email: emp.email || '', telefon: emp.telefon || '', adresa_smjestaja: emp.adresa_smjestaja || '', ime_oca: emp.ime_oca || '', iban: emp.iban || '', adresa_domovina: emp.adresa_domovina || '', strucna_sprema: emp.strucna_sprema || '', spol: emp.spol || '', ime_majke: emp.ime_majke || '', bivse_prezime: emp.bivse_prezime || '', bracno_stanje: emp.bracno_stanje || '' })
       setCompanyId(emp.company_id || '')
       setPoslodavacManual(emp.company_id ? '' : (emp.poslodavac || ''))
       setVrsta(emp.vrsta_zaposlenja || '')
@@ -300,6 +302,7 @@ export default function EmployeeDetail() {
           ime_oca: extra.ime_oca || null,
           adresa_domovina: extra.adresa_domovina || null,
           strucna_sprema: extra.strucna_sprema || null,
+          spol: extra.spol, ime_majke: extra.ime_majke, bivse_prezime: extra.bivse_prezime, bracno_stanje: extra.bracno_stanje,
           drzavljanstvo: form.drzavljanstvo || null,
           iban: extra.iban || null,
           company_id: companyId || null,
@@ -457,6 +460,20 @@ export default function EmployeeDetail() {
             <Field label="Email"><input type="email" className={inputCls} style={inputStyle} value={extra.email} onChange={e => setE('email', e.target.value)} placeholder="email@primjer.com" /></Field>
             <Field label="Telefon"><input className={inputCls} style={inputStyle} value={extra.telefon} onChange={e => setE('telefon', e.target.value)} placeholder="+385..." /></Field>
             <Field label="Ime oca"><input className={inputCls} style={inputStyle} value={extra.ime_oca} onChange={e => setE('ime_oca', e.target.value)} /></Field>
+            <Field label="Ime majke"><input className={inputCls} style={inputStyle} value={extra.ime_majke} onChange={e => setE('ime_majke', e.target.value)} /></Field>
+            <Field label="Spol">
+              <select className={inputCls} style={inputStyle} value={extra.spol} onChange={e => setE('spol', e.target.value)}>
+                <option value="">—</option>
+                {SPOL_OPCIJE.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Bračno stanje">
+              <select className={inputCls} style={inputStyle} value={extra.bracno_stanje} onChange={e => setE('bracno_stanje', e.target.value)}>
+                <option value="">—</option>
+                {BRACNO_STANJE_OPCIJE.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Bivše / rođeno prezime"><input className={inputCls} style={inputStyle} value={extra.bivse_prezime} onChange={e => setE('bivse_prezime', e.target.value)} placeholder="samo ako se razlikuje" /></Field>
             <Field label="IBAN"><input className={inputCls} style={inputStyle} value={extra.iban} onChange={e => setE('iban', e.target.value)} placeholder="HR..." /></Field>
             <div className="col-span-1 md:col-span-2">
               <Field label="Adresa smještaja (HR)"><input className={inputCls} style={inputStyle} value={extra.adresa_smjestaja} onChange={e => setE('adresa_smjestaja', e.target.value)} placeholder="Ulica i broj, Grad" /></Field>

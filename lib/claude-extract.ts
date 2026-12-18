@@ -1,3 +1,4 @@
+import { normalizirajSpol } from "./radnik-dodatno";
 /**
  * AI ekstrakcija podataka iz dokumenata radnika — Claude API (Anthropic).
  *
@@ -87,6 +88,7 @@ export interface IzvuceniRadnik {
   drzava_rodjenja: string | null;
   oib: string | null;
   ime_oca: string | null;
+  spol: 'M' | 'Ž' | null;
   mjesto_rodjenja: string | null;
   poslodavac: string | null;
   radno_mjesto: string | null;
@@ -245,6 +247,7 @@ POLJA RADNIKA
 - drzava_rodjenja: država rođenja, naziv na hrvatskom jeziku (npr. Nepal, Indija, Filipini, Bangladeš, Šri Lanka, Uzbekistan, Bosna i Hercegovina, Srbija, Sjeverna Makedonija). Ako dokument navodi samo grad ili okrug rođenja, upiši državu kojoj on pripada; ako ni to nije jasno, upiši državu koja je izdala putovnicu.
 - oib: hrvatski osobni identifikacijski broj, točno 11 znamenki. Obično je na hrvatskoj boravišnoj dozvoli, rješenju MUP-a ili ugovoru o radu. Nikad ne upisuj broj putovnice ili broj dokumenta kao OIB.
 - ime_oca: samo ako je izričito navedeno (npr. "Father's name", "Name of father", "Ime oca").
+- spol: "M" za muško, "F" za žensko, kako piše u putovnici ili osobnoj (Sex / Spol, i u MRZ-u). Ako nije navedeno, null.
 - poslodavac: naziv tvrtke poslodavca, ako je naveden (ugovor o radu, dozvola za boravak i rad).
 - radno_mjesto: zanimanje ili radno mjesto, ako je navedeno.
 
@@ -294,6 +297,7 @@ const RADNIK_POLJA = {
   drzava_rodjenja: tekstIliNull("Država rođenja, naziv na hrvatskom"),
   oib: tekstIliNull("Hrvatski OIB, točno 11 znamenki"),
   ime_oca: tekstIliNull("Ime oca, samo ako je izričito navedeno"),
+  spol: tekstIliNull("Spol iz dokumenta: M ili F"),
   poslodavac: tekstIliNull("Naziv poslodavca"),
   radno_mjesto: tekstIliNull("Zanimanje ili radno mjesto"),
   dokumenti: { type: "array", items: DOKUMENT_SCHEMA },
@@ -527,6 +531,7 @@ function normalizirajRadnika(sirovo: unknown, brojDatoteka: number): IzvuceniRad
     drzava_rodjenja: tekst(r.drzava_rodjenja),
     oib: oib(r.oib),
     ime_oca: tekst(r.ime_oca),
+    spol: normalizirajSpol(r.spol),
     mjesto_rodjenja: tekst(r.mjesto_rodjenja),
     poslodavac: tekst(r.poslodavac),
     radno_mjesto: tekst(r.radno_mjesto),

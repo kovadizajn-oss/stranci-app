@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BRACNO_STANJE_OPCIJE, SPOL_OPCIJE } from '@/lib/radnik-dodatno'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import RadnaPovijest from '@/components/RadnaPovijest'
@@ -165,6 +166,10 @@ export default function CandidatePregled() {
               {emp.oib && <Row label="OIB" value={emp.oib} />}
               <div className="col-span-2"><Row label="Država rođenja" value={emp.drzava_rodjenja} /></div>
               {emp.ime_oca && <div className="col-span-2"><Row label="Ime oca" value={emp.ime_oca} /></div>}
+              {emp.ime_majke && <div className="col-span-2"><Row label="Ime majke" value={emp.ime_majke} /></div>}
+              {emp.spol && <Row label="Spol" value={SPOL_OPCIJE.find(o => o.value === emp.spol)?.label || emp.spol} />}
+              {emp.bracno_stanje && <Row label="Bračno stanje" value={BRACNO_STANJE_OPCIJE.find(o => o.value === emp.bracno_stanje)?.label || emp.bracno_stanje} />}
+              {emp.bivse_prezime && <div className="col-span-2"><Row label="Bivše prezime" value={emp.bivse_prezime} /></div>}
             </div>
             {(emp.email || emp.telefon || emp.adresa_smjestaja || emp.iban) && (
               <div className="mt-3 pt-3 grid grid-cols-2 gap-x-6" style={{ borderTop: '1px solid #F1F5F9' }}>

@@ -41,6 +41,7 @@ type Extracted = {
   drzava_rodjenja: string | null
   oib: string | null
   ime_oca: string | null
+  spol?: string | null
   poslodavac: string | null
   radno_mjesto: string | null
   dokumenti: DokumentInfo[] | null
@@ -81,6 +82,7 @@ export default function UvozZaposlenika() {
   const [drzavaRodjenja, setDrzavaRodjenja] = useState('')
   const [oib, setOib] = useState('')
   const [imeOca, setImeOca] = useState('')
+  const [spol, setSpol] = useState('')
   const [poslodavac, setPoslodavac] = useState('')
   const [radnoMjesto, setRadnoMjesto] = useState('')
   const [companyId, setCompanyId] = useState('')
@@ -163,6 +165,7 @@ export default function UvozZaposlenika() {
       set(setDrzavaRodjenja, d.drzava_rodjenja, 'drzava_rodjenja')
       set(setOib, d.oib, 'oib')
       set(setImeOca, d.ime_oca, 'ime_oca')
+      setSpol(d.spol || '')
       set(setPoslodavac, d.poslodavac, 'poslodavac')
       set(setRadnoMjesto, d.radno_mjesto, 'radno_mjesto')
       setAiFields(filled)
@@ -188,6 +191,7 @@ export default function UvozZaposlenika() {
         drzava_rodjenja: drzavaRodjenja || null,
         oib: oib || null,
         ime_oca: imeOca || null,
+        ...(spol ? { spol } : {}),
         poslodavac: companies.find(c => c.id === companyId)?.naziv || null,
         radno_mjesto: radnoMjesto || null,
         company_id: companyId || null,
@@ -420,6 +424,7 @@ export default function UvozZaposlenika() {
                 if (drzavaRodjenja) params.set('drzava_rodjenja', drzavaRodjenja)
                 if (oib) params.set('oib', oib)
                 if (imeOca) params.set('ime_oca', imeOca)
+                if (spol) params.set('spol', spol)
                 if (radnoMjesto) params.set('radno_mjesto', radnoMjesto)
                 if (companyId) params.set('company_id', companyId)
                 router.push(`/zaposlenici/novi?${params.toString()}`)

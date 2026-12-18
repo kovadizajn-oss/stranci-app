@@ -78,6 +78,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       oib: s(emp.oib), radno_mjesto: s(emp.radno_mjesto), adresa_smjestaja: s(emp.adresa_smjestaja), telefon: s(emp.telefon),
       adresa_domovina: s(emp.adresa_domovina), strucna_sprema: s(emp.strucna_sprema),
       zaposlen_od: s(emp.ustupanje_od) || s(povijest?.[0]?.datum_do),
+      spol: s(emp.spol), ime_majke: s(emp.ime_majke), bivse_prezime: s(emp.bivse_prezime),
+      bracno_stanje: s(emp.bracno_stanje), email: s(emp.email),
     },
     putovnica: putovnica ? {
       broj_dokumenta: s(putovnica.broj_dokumenta), mjesto_izdavanja: s(putovnica.mjesto_izdavanja),

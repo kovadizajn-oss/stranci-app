@@ -21,6 +21,11 @@ export type IzvorObrasca = {
     strucna_sprema: string | null
     /** Početak rada kod sadašnjeg poslodavca (ako je poznat) */
     zaposlen_od: string | null
+    spol?: string | null
+    ime_majke?: string | null
+    bivse_prezime?: string | null
+    bracno_stanje?: string | null
+    email?: string | null
   }
   putovnica: { broj_dokumenta: string | null; mjesto_izdavanja: string | null; datum_izdavanja: string | null; datum_isteka: string | null } | null
   /** Najnovija boravišna / dozvola za boravak i rad */
