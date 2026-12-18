@@ -17,8 +17,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (data.email && !/[,()"]/.test(data.email)) uvjeti.push(`email.eq.${data.email}`)
   let ostale: unknown[] = []
   if (uvjeti.length) {
-    const r = await supabase.from('web_prijave').select('id, ime, posao, status, created_at')
-      .or(uvjeti.join(',')).neq('id', id).order('created_at', { ascending: false }).limit(20)
+    const r = await supabase.from('web_prijave').select('*')
+      .or(uvjeti.join(',')).neq('id', id).order('created_at', { ascending: false }).limit(30)
     ostale = r.data || []
   }
   return NextResponse.json({ prijava: data, ostale })

@@ -64,6 +64,16 @@ export function normaliziraj<T extends Partial<WebPrijava>>(r: T): T {
   }
 }
 
+/** Država u kojoj je osoba trenutno (s obrasca); stare prijave imaju samo "Sada u Hrvatskoj: Da/Ne". */
+export function trenutnoU(r: Pick<WebPrijava, 'zemlja' | 'u_hrvatskoj'>): string | null {
+  return r.zemlja || (r.u_hrvatskoj === 'Da' ? 'Hrvatska' : null)
+}
+
+/** Ključ osobe za spajanje ponovljenih prijava: isti telefon, inače isti e-mail. */
+export function kljucOsobe(r: Pick<WebPrijava, 'id' | 'telefon_norm' | 'email'>): string {
+  return r.telefon_norm || (r.email ? 'e:' + r.email.trim().toLowerCase() : 'id:' + r.id)
+}
+
 // ---------------------------------------------------------------- filtri (dijele ih stranica i API)
 
 export type Filteri = {
@@ -72,14 +82,15 @@ export type Filteri = {
   posao: string[]
   drz: string[]
   isk: string[]
-  hr: '' | 'da' | 'ne'
+  /** Država u kojoj su trenutno */
+  zem: string[]
   put: '' | 'da' | 'ne'
   cv: '' | 'da' | 'ne'
   od: string              // YYYY-MM-DD
   do: string
 }
 
-export const PRAZNI_FILTERI: Filteri = { status: 'Nova', q: '', posao: [], drz: [], isk: [], hr: '', put: '', cv: '', od: '', do: '' }
+export const PRAZNI_FILTERI: Filteri = { status: 'Nova', q: '', posao: [], drz: [], isk: [], zem: [], put: '', cv: '', od: '', do: '' }
 
 export const SORTIRANJE = ['created_at', 'ime', 'drzavljanstvo', 'posao', 'iskustvo_red', 'status'] as const
 export type Sort = typeof SORTIRANJE[number]
@@ -90,7 +101,8 @@ export function filteriUParams(f: Filteri, p = new URLSearchParams()) {
   if (f.posao.length) p.set('posao', f.posao.join('|'))
   if (f.drz.length) p.set('drz', f.drz.join('|'))
   if (f.isk.length) p.set('isk', f.isk.join('|'))
-  for (const k of ['hr', 'put', 'cv', 'od', 'do'] as const) if (f[k]) p.set(k, f[k])
+  if (f.zem.length) p.set('zem', f.zem.join('|'))
+  for (const k of ['put', 'cv', 'od', 'do'] as const) if (f[k]) p.set(k, f[k])
   return p
 }
 
@@ -106,22 +118,36 @@ export function filteriIzParams(p: URLSearchParams): Filteri {
     status: st === 'sve' ? '' : st && STATUSI_PRIJAVE.includes(st) ? st : st === null ? 'Nova' : '',
     q: (p.get('q') || '').slice(0, 100),
     posao: lista('posao'), drz: lista('drz'), isk: lista('isk'),
-    hr: jedno('hr', ['da', 'ne']), put: jedno('put', ['da', 'ne']), cv: jedno('cv', ['da', 'ne']),
+    // stari filtar "U Hrvatskoj: Da" = trenutno u Hrvatskoj
+    zem: p.get('hr') === 'da' && !lista('zem').includes('Hrvatska') ? [...lista('zem'), 'Hrvatska'] : lista('zem'),
+    put: jedno('put', ['da', 'ne']), cv: jedno('cv', ['da', 'ne']),
     od: datum('od'), do: datum('do'),
   }
 }
 
 export function brojAktivnihFiltera(f: Filteri) {
   return (f.q ? 1 : 0) + (f.posao.length ? 1 : 0) + (f.drz.length ? 1 : 0) + (f.isk.length ? 1 : 0) +
-    (f.hr ? 1 : 0) + (f.put ? 1 : 0) + (f.cv ? 1 : 0) + (f.od || f.do ? 1 : 0)
+    (f.zem.length ? 1 : 0) + (f.put ? 1 : 0) + (f.cv ? 1 : 0) + (f.od || f.do ? 1 : 0)
 }
 
 export type Pogled = { id: string; naziv: string; filteri: Filteri }
+
+/** Spremljeni pogled može biti iz starije verzije (npr. s filtrom "U Hrvatskoj") — dopuni ga. */
+export function popraviFiltere(x: unknown): Filteri {
+  const o = (x && typeof x === 'object' ? x : {}) as Partial<Filteri> & { hr?: string }
+  const f: Filteri = { ...PRAZNI_FILTERI, ...o, zem: Array.isArray(o.zem) ? o.zem : [] }
+  if (o.hr === 'da' && !f.zem.includes('Hrvatska')) f.zem = [...f.zem, 'Hrvatska']
+  delete (f as { hr?: string }).hr
+  return f
+}
 
 export type OdgovorPopisa = {
   redovi: WebPrijava[]
   ukupno: number
   brojevi: Record<string, number>   // po statusu + 'sve', uz trenutne filtre
-  ponavljanja: Record<string, number> // telefon_norm -> broj prijava
-  opcije: { poslovi: { v: string; n: number }[]; drzave: { v: string; n: number }[]; dodijeljeni: { v: string; n: number }[] }
+  /** Jedan red = jedna osoba (najnovija prijava koja odgovara filtrima). id reda -> broj svih prijava te osobe (samo ako > 1) */
+  ponavljanja: Record<string, number>
+  /** id reda -> id-jevi svih prijava te osobe (za skupne radnje i izvoz) */
+  clanovi: Record<string, string[]>
+  opcije: { poslovi: { v: string; n: number }[]; drzave: { v: string; n: number }[]; zemlje: { v: string; n: number }[]; dodijeljeni: { v: string; n: number }[] }
 }

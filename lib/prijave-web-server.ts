@@ -1,5 +1,5 @@
 import { createAdminClient } from './supabase-server'
-import { STATUSI_PRIJAVE, SORTIRANJE, filteriIzParams, type Filteri, type OdgovorPopisa, type Sort, type WebPrijava } from './prijave-web'
+import { STATUSI_PRIJAVE, SORTIRANJE, filteriIzParams, kljucOsobe, trenutnoU, type Filteri, type OdgovorPopisa, type Sort, type WebPrijava } from './prijave-web'
 
 export const BUCKET_CV = 'prijave-cv'
 
@@ -25,7 +25,13 @@ export function primijeniFiltere<Q extends { [k: string]: any }>(upit: Q, f: Fil
   if (f.posao.length) q = q.in('posao', f.posao)
   if (f.drz.length) q = q.in('drzavljanstvo', f.drz)
   if (f.isk.length) q = q.in('iskustvo', f.isk)
-  if (f.hr) q = q.eq('u_hrvatskoj', f.hr === 'da' ? 'Da' : 'Ne')
+  if (f.zem.length) {
+    // zemlja boravka; stare prijave bez zemlje s "Sada u Hrvatskoj: Da" računaju se kao Hrvatska
+    const navodnici = f.zem.map(z => `"${z.replace(/["\\]/g, '')}"`).join(',')
+    const uvjeti = [`zemlja.in.(${navodnici})`]
+    if (f.zem.includes('Hrvatska')) uvjeti.push('and(zemlja.is.null,u_hrvatskoj.eq.Da)')
+    q = q.or(uvjeti.join(','))
+  }
   if (f.put) q = q.eq('putovnica', f.put === 'da' ? 'Da' : 'Ne')
   if (f.cv === 'da') q = q.not('cv_putanja', 'is', null)
   if (f.cv === 'ne') q = q.is('cv_putanja', null)
@@ -49,7 +55,10 @@ export function citajSortiranje(p: URLSearchParams): { sort: Sort; uzlazno: bool
   return { sort: SORTIRANJE.includes(s) ? s : 'created_at', uzlazno: p.get('smjer') === 'asc' }
 }
 
-/** Popis s filtrima, sortiranjem i stranicama + brojevi po statusu, ponovljene prijave i opcije za filtre. */
+type Laki = Pick<WebPrijava, 'id' | 'ime' | 'telefon_norm' | 'email' | 'drzavljanstvo' | 'posao' | 'status' | 'created_at' | 'zemlja' | 'u_hrvatskoj'> & { iskustvo_red: number | null }
+const LAKI = 'id, ime, telefon_norm, email, drzavljanstvo, posao, iskustvo_red, status, created_at, zemlja, u_hrvatskoj'
+
+/** Popis: jedan red po osobi (ponovljene prijave istog telefona / e-maila spojene), s filtrima, sortiranjem i stranicama. */
 export async function dohvatiPopis(p: URLSearchParams): Promise<OdgovorPopisa> {
   const supabase = createAdminClient()
   const f = filteriIzParams(p)
@@ -57,39 +66,88 @@ export async function dohvatiPopis(p: URLSearchParams): Promise<OdgovorPopisa> {
   const vel = Math.min(Math.max(parseInt(p.get('vel') || '50', 10) || 50, 10), 100)
   const str = Math.max(parseInt(p.get('str') || '1', 10) || 1, 1)
 
-  let upit = primijeniFiltere(supabase.from('web_prijave').select('*', { count: 'exact' }), f)
-    .order(sort, { ascending: uzlazno, nullsFirst: false })
-  if (sort !== 'created_at') upit = upit.order('created_at', { ascending: false })
-  const glavni = upit.range((str - 1) * vel, str * vel - 1)
-
-  const brojanja = ['sve', ...STATUSI_PRIJAVE].map(st => {
-    let c = primijeniFiltere(supabase.from('web_prijave').select('id', { count: 'exact', head: true }), f, true)
-    if (st !== 'sve') c = c.eq('status', st)
-    return c.then(r => [st, r.count || 0] as const)
-  })
-
-  const [res, opcije, ...brojevi] = await Promise.all([
-    glavni,
-    supabase.rpc('web_prijave_opcije').then(r => r.data),
-    ...brojanja,
-  ])
-  if (res.error) throw new Error(res.error.message)
-  const redovi = (res.data || []) as WebPrijava[]
-
-  const ponavljanja: Record<string, number> = {}
-  const tel = [...new Set(redovi.map(r => r.telefon_norm).filter(Boolean) as string[])]
-  if (tel.length) {
-    const { data } = await supabase.from('web_prijave').select('telefon_norm').in('telefon_norm', tel).limit(5000)
-    for (const r of data || []) ponavljanja[r.telefon_norm] = (ponavljanja[r.telefon_norm] || 0) + 1
-    for (const k of Object.keys(ponavljanja)) if (ponavljanja[k] < 2) delete ponavljanja[k]
+  // Sve prijave koje odgovaraju filtrima (bez statusa i države boravka) — samo stupci potrebni za spajanje i sortiranje
+  const laki: Laki[] = []
+  const opcijeP = supabase.rpc('web_prijave_opcije').then(r => r.data)
+  for (let od = 0; od < 20000; od += 1000) {
+    const { data, error } = await primijeniFiltere(supabase.from('web_prijave').select(LAKI), { ...f, zem: [] }, true)
+      .order('created_at', { ascending: false }).range(od, od + 999)
+    if (error) throw new Error(error.message)
+    laki.push(...((data || []) as unknown as Laki[]))
+    if ((data || []).length < 1000) break
   }
 
+  // opcije za filtar "Trenutno u" (uz ostale filtre)
+  const zemljeN = new Map<string, number>()
+  for (const r of laki) { const z = trenutnoU(r); if (z) zemljeN.set(z, (zemljeN.get(z) || 0) + 1) }
+  const zemlje = [...zemljeN].map(([v, n]) => ({ v, n })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v, 'hr'))
+
+  const poZemlji = f.zem.length ? laki.filter(r => f.zem.includes(trenutnoU(r) || '')) : laki
+  const osobe = (l: Laki[]) => new Set(l.map(kljucOsobe)).size
+  const brojevi: Record<string, number> = { sve: osobe(poZemlji) }
+  for (const st of STATUSI_PRIJAVE) brojevi[st] = osobe(poZemlji.filter(r => r.status === st))
+
+  // jedna (najnovija) prijava po osobi
+  const prve = new Map<string, Laki>()
+  for (const r of f.status ? poZemlji.filter(x => x.status === f.status) : poZemlji) {
+    const k = kljucOsobe(r)
+    if (!prve.has(k)) prve.set(k, r)
+  }
+  const tekstualno = sort === 'ime' || sort === 'drzavljanstvo' || sort === 'posao' || sort === 'status'
+  const grupe = [...prve.values()].sort((a, b) => {
+    if (sort !== 'created_at') {
+      const va = a[sort as keyof Laki], vb = b[sort as keyof Laki]
+      if (va != null || vb != null) {
+        if (va == null) return 1
+        if (vb == null) return -1
+        const c = tekstualno ? String(va).localeCompare(String(vb), 'hr') : Number(va) - Number(vb)
+        if (c) return uzlazno ? c : -c
+      }
+      return a.created_at < b.created_at ? 1 : -1
+    }
+    const c = a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0
+    return uzlazno ? c : -c
+  })
+  const naStranici = grupe.slice((str - 1) * vel, str * vel)
+
+  // puni redovi za stranicu + sve prijave tih osoba (i one koje ne odgovaraju filtrima)
+  const ids = naStranici.map(r => r.id)
+  const telefoni = [...new Set(naStranici.map(r => r.telefon_norm).filter(Boolean) as string[])]
+  const emailovi = [...new Set(naStranici.filter(r => !r.telefon_norm && r.email).map(r => r.email!))]
+  const [puni, poTelefonu, poEmailu, opcije] = await Promise.all([
+    ids.length ? supabase.from('web_prijave').select('*').in('id', ids) : Promise.resolve({ data: [], error: null }),
+    telefoni.length ? supabase.from('web_prijave').select('id, telefon_norm, email').in('telefon_norm', telefoni).limit(5000) : Promise.resolve({ data: [] }),
+    emailovi.length ? supabase.from('web_prijave').select('id, telefon_norm, email').in('email', emailovi).limit(5000) : Promise.resolve({ data: [] }),
+    opcijeP,
+  ])
+  if (puni.error) throw new Error(puni.error.message)
+  const poId = new Map(((puni.data || []) as WebPrijava[]).map(r => [r.id, r]))
+  const redovi = ids.map(id => poId.get(id)).filter(Boolean) as WebPrijava[]
+
+  const svi = new Map<string, string[]>()
+  for (const r of [...(poTelefonu.data || []), ...(poEmailu.data || [])] as Pick<WebPrijava, 'id' | 'telefon_norm' | 'email'>[]) {
+    const k = kljucOsobe(r)
+    const l = svi.get(k) || []
+    if (!l.includes(r.id)) l.push(r.id)
+    svi.set(k, l)
+  }
+  const clanovi: Record<string, string[]> = {}
+  const ponavljanja: Record<string, number> = {}
+  for (const r of naStranici) {
+    const l = svi.get(kljucOsobe(r)) || [r.id]
+    if (!l.includes(r.id)) l.push(r.id)
+    clanovi[r.id] = l
+    if (l.length > 1) ponavljanja[r.id] = l.length
+  }
+
+  const o = (opcije || {}) as Partial<OdgovorPopisa['opcije']>
   return {
     redovi,
-    ukupno: res.count || 0,
-    brojevi: Object.fromEntries(brojevi),
+    ukupno: grupe.length,
+    brojevi,
     ponavljanja,
-    opcije: opcije || { poslovi: [], drzave: [], dodijeljeni: [] },
+    clanovi,
+    opcije: { poslovi: o.poslovi || [], drzave: o.drzave || [], dodijeljeni: o.dodijeljeni || [], zemlje },
   }
 }
 

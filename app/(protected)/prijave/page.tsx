@@ -7,7 +7,7 @@ import Ladica from '@/components/prijave/Ladica'
 import Zastava from '@/components/prijave/Zastava'
 import {
   ISKUSTVA, POSLOVI, PRAZNI_FILTERI, STATUSI_PRIJAVE, STATUS_BOJE, SORTIRANJE,
-  brojAktivnihFiltera, filteriIzParams, filteriUParams,
+  brojAktivnihFiltera, filteriIzParams, filteriUParams, popraviFiltere, trenutnoU,
   type Filteri, type OdgovorPopisa, type Pogled, type Sort, type WebPrijava,
 } from '@/lib/prijave-web'
 
@@ -167,10 +167,13 @@ export default function PrijavePage() {
   const naSljedecu = idx >= 0 && idx < redovi.length - 1 ? () => setOtvoren(redovi[idx + 1].id)
     : idx === redovi.length - 1 && str < stranica ? () => { setOtvoriNakon('prvi'); setStr(str + 1) } : null
 
+  // Označen red = osoba; radnje se primjenjuju na sve njezine prijave
+  const prosiri = (ids: string[]) => [...new Set(ids.flatMap(id => podaci?.clanovi?.[id] || [id]))]
+
   async function skupno(akcija: 'status' | 'obrisi', vrijednost?: string) {
-    const ids = [...odabrani]
+    const ids = prosiri([...odabrani])
     if (!ids.length) return
-    if (akcija === 'obrisi' && !confirm(`Trajno obrisati ${ids.length} ${ids.length === 1 ? 'prijavu' : 'prijava'} zajedno sa životopisima?\nOvo se ne može vratiti.`)) return
+    if (akcija === 'obrisi' && !confirm(`Trajno obrisati ${ids.length} ${ids.length === 1 ? 'prijavu' : 'prijava'} (označeno osoba: ${odabrani.size}) zajedno sa životopisima?\nOvo se ne može vratiti.`)) return
     setRadim(true)
     const res = await fetch('/api/prijave-web/skupno', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, akcija, vrijednost }) })
     setRadim(false); setSkupnoMeni('')
@@ -192,7 +195,8 @@ export default function PrijavePage() {
     if (res.ok) setPogledi(l => l.filter(x => x.id !== p.id))
   }
   function primijeniPogled(p: Pogled) {
-    setF(p.filteri); setTrazi(p.filteri.q); setStr(1); setOdabrani(new Set()); setPogledOtvoren(false)
+    const fp = popraviFiltere(p.filteri)
+    setF(fp); setTrazi(fp.q); setStr(1); setOdabrani(new Set()); setPogledOtvoren(false)
   }
   function ocisti() {
     postavi({ ...PRAZNI_FILTERI, status: f.status }); setTrazi('')
@@ -209,8 +213,14 @@ export default function PrijavePage() {
     return l
   }, [podaci?.opcije.drzave, f.drz])
 
+  const zemljeOpcije = useMemo(() => {
+    const l = (podaci?.opcije.zemlje || []).map(o => ({ v: o.v, n: o.n, ikona: <Zastava drzava={o.v} sirina={16} /> }))
+    for (const v of f.zem) if (!l.some(o => o.v === v)) l.push({ v, n: 0, ikona: <Zastava drzava={v} sirina={16} /> })
+    return l
+  }, [podaci?.opcije.zemlje, f.zem])
+
   const sviOznaceni = redovi.length > 0 && redovi.every(r => odabrani.has(r.id))
-  const izvozHref = odabrani.size ? `/api/prijave-web/izvoz?ids=${[...odabrani].join(',')}` : `/api/prijave-web/izvoz?${params}`
+  const izvozHref = odabrani.size ? `/api/prijave-web/izvoz?ids=${prosiri([...odabrani]).join(',')}` : `/api/prijave-web/izvoz?${params}`
 
   const Naslov = ({ s, children, className = '' }: { s?: Sort; children: ReactNode; className?: string }) => (
     <th className={`${th} ${className}`} style={{ color: '#64748B' }} aria-sort={s && sort === s ? (uzlazno ? 'ascending' : 'descending') : undefined}>
@@ -292,7 +302,7 @@ export default function PrijavePage() {
         <MultiFilter label="Posao" opcije={posloviOpcije} value={f.posao} onChange={v => postavi({ posao: v })} />
         <MultiFilter label="Državljanstvo" opcije={drzaveOpcije} value={f.drz} onChange={v => postavi({ drz: v })} pretraga />
         <MultiFilter label="Iskustvo" opcije={ISKUSTVA.map(v => ({ v }))} value={f.isk} onChange={v => postavi({ isk: v })} />
-        <FilterDropdown label="U Hrvatskoj" value={f.hr} onChange={v => postavi({ hr: v as Filteri['hr'] })} options={DA_NE} />
+        <MultiFilter label="Trenutno u" opcije={zemljeOpcije} value={f.zem} onChange={v => postavi({ zem: v })} pretraga />
         <FilterDropdown label="Putovnica" value={f.put} onChange={v => postavi({ put: v as Filteri['put'] })} options={DA_NE} />
         <FilterDropdown label="Životopis" value={f.cv} onChange={v => postavi({ cv: v as Filteri['cv'] })} options={[{ value: 'da', label: 'Ima' }, { value: 'ne', label: 'Nema' }]} />
         <DatumFilter od={f.od} do={f.do} onChange={(od, doD) => postavi({ od, do: doD })} />
@@ -314,9 +324,9 @@ export default function PrijavePage() {
                 </th>
                 <Naslov s="ime">Ime i prezime</Naslov>
                 <Naslov s="drzavljanstvo">Državljanstvo</Naslov>
+                <Naslov>Trenutno u</Naslov>
                 <Naslov s="posao">Posao</Naslov>
                 <Naslov s="iskustvo_red">Iskustvo</Naslov>
-                <Naslov>U HR</Naslov>
                 <Naslov>Putovnica</Naslov>
                 <Naslov>CV</Naslov>
                 <Naslov s="status">Status</Naslov>
@@ -334,7 +344,8 @@ export default function PrijavePage() {
                 </td></tr>
               ) : redovi.map(r => {
                 const ozn = odabrani.has(r.id)
-                const ponovljeno = r.telefon_norm ? podaci?.ponavljanja[r.telefon_norm] : undefined
+                const ponovljeno = podaci?.ponavljanja[r.id]
+                const zemlja = trenutnoU(r)
                 const akt = otvoren === r.id
                 return (
                   <tr key={r.id} onClick={() => setOtvoren(r.id)} className="cursor-pointer"
@@ -349,8 +360,8 @@ export default function PrijavePage() {
                       <div className="flex items-center gap-2" style={{ width: 230 }}>
                         <span className="text-sm truncate" title={r.ime} style={{ color: '#1E293B', fontWeight: r.status === 'Nova' ? 700 : 500 }}>{r.ime}</span>
                         {ponovljeno && (
-                          <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap" title="Ista osoba (isti telefon) prijavila se više puta"
-                            style={{ background: '#FEF3C7', color: '#92400E' }}>{ponovljeno}× prijava</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap" title="Ista osoba (isti telefon ili e-mail) prijavila se više puta — klikni za sve prijave"
+                            style={{ background: '#FEF3C7', color: '#92400E' }}>{ponovljeno}×</span>
                         )}
                       </div>
                       <div className="text-xs truncate" style={{ color: '#94A3B8', width: 230 }}>{r.telefon || r.email || ''}</div>
@@ -362,13 +373,15 @@ export default function PrijavePage() {
                         </span>
                       ) : <span style={{ color: '#CBD5E1' }}>—</span>}
                     </td>
+                    <td className="px-3 py-2.5">
+                      {zemlja ? (
+                        <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap" style={{ color: zemlja === 'Hrvatska' ? '#15803D' : '#334155', fontWeight: zemlja === 'Hrvatska' ? 600 : 400 }}>
+                          <Zastava drzava={zemlja} sirina={20} />{zemlja}
+                        </span>
+                      ) : <span style={{ color: '#CBD5E1' }}>—</span>}
+                    </td>
                     <td className="px-3 py-2.5 text-sm whitespace-nowrap" style={{ color: '#334155' }}>{r.posao || '—'}</td>
                     <td className="px-3 py-2.5 text-sm whitespace-nowrap" style={{ color: '#334155' }}>{r.iskustvo ? (KRATKO_ISKUSTVO[r.iskustvo] || r.iskustvo) : '—'}</td>
-                    <td className="px-3 py-2.5 text-sm">
-                      {r.u_hrvatskoj === 'Da'
-                        ? <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#DCFCE7', color: '#15803D' }}>Da</span>
-                        : <span style={{ color: '#94A3B8' }}>{r.u_hrvatskoj || '—'}</span>}
-                    </td>
                     <td className="px-3 py-2.5 text-sm" style={{ color: r.putovnica === 'Da' ? '#334155' : '#DC2626' }}>{r.putovnica || '—'}</td>
                     <td className="px-3 py-2.5 text-sm" title={r.cv_naziv || 'Bez životopisa'}>
                       {r.cv_putanja ? <span style={{ color: '#2563EB' }}>📎</span> : <span style={{ color: '#CBD5E1' }}>—</span>}
@@ -385,7 +398,7 @@ export default function PrijavePage() {
         {/* stranice */}
         {ukupno > 0 && (
           <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm" style={{ borderTop: '1px solid #F1F5F9', color: '#64748B' }}>
-            <span>{(str - 1) * vel + 1}–{Math.min(str * vel, ukupno)} od {ukupno}</span>
+            <span>{(str - 1) * vel + 1}–{Math.min(str * vel, ukupno)} od {ukupno} {ukupno === 1 ? 'osobe' : 'osoba'}</span>
             <label className="flex items-center gap-2">
               Po stranici
               <select value={vel} onChange={e => { setVel(Number(e.target.value)); setStr(1); setOdabrani(new Set()) }}
@@ -436,6 +449,7 @@ export default function PrijavePage() {
           onOtvori={id => setOtvoren(id)}
           onPromjena={azurirajRed}
           onObrisano={makniRed}
+          onOsvjezi={() => { setOsvjezi(x => x + 1); javiPromjenu() }}
         />
       )}
     </div>
