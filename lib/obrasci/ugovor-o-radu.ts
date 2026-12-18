@@ -5,7 +5,23 @@ import { iznosEn, iznosHr, procitajIznos, slovimaEn, slovimaHr } from './slovima
 
 // Ugovor o radu na određeno radi ustupanja radnika korisniku (Kvantus, dvojezično HR/EN).
 // Word predložak (verzija prosinac 2026.) s oznakama {{...}} na mjestima koja su u predlošku bila u [zagradama].
-// Trajanje (3 godine) i radno vrijeme (dvije smjene) su u predlošku; mijenjaju se u Wordu nakon preuzimanja.
+// Radno vrijeme (dvije smjene) je u predlošku; mijenja se u Wordu nakon preuzimanja.
+
+const TRAJANJE: Record<string, { hr: string; en: string }> = {
+  '1': { hr: '1 (jedne) godine', en: '1 (one) year' },
+  '2': { hr: '2 (dvije) godine', en: '2 (two) years' },
+  '3': { hr: '3 (tri) godine', en: '3 (three) years' },
+}
+/** Osnovna bruto plaća koja se upisuje ako se ne promijeni */
+const PLACA = '1.130,00'
+
+/** Trajanje u godinama iz razdoblja ustupanja (1–3), ili null */
+function godineIzRazdoblja(od: string | null | undefined, doD: string | null | undefined) {
+  if (!od || !doD) return null
+  const dana = (new Date(doD).getTime() - new Date(od).getTime()) / 86400000
+  if (!(dana > 0)) return null
+  return String(Math.min(3, Math.max(1, Math.round(dana / 365))))
+}
 
 /** Poslovi za viličariste točno kako su u predlošku */
 const VILICAR = {
@@ -50,7 +66,11 @@ export const UGOVOR_O_RADU: Obrazac = {
     { key: 'poslovi_en', label: 'Poslovi (engleski)', sekcija: 'Ostalo' },
     { key: 'poslovi_opis', label: 'Opis poslova (hrvatski, u zagradi)', sekcija: 'Ostalo', vrsta: 'dugi' },
     { key: 'poslovi_opis_en', label: 'Opis poslova (engleski, u zagradi)', sekcija: 'Ostalo', vrsta: 'dugi' },
-    { key: 'placa', label: 'Osnovna bruto plaća (EUR)', sekcija: 'Ostalo', placeholder: 'npr. 1.250,00 — slovima se upiše samo' },
+    { key: 'placa', label: 'Osnovna bruto plaća (EUR)', sekcija: 'Ostalo', placeholder: 'npr. 1.130,00 — slovima se upiše samo' },
+    {
+      key: 'trajanje', label: 'Trajanje ugovora', sekcija: 'Ostalo', vrsta: 'izbor',
+      opcije: [{ value: '1', label: '1 godina' }, { value: '2', label: '2 godine' }, { value: '3', label: '3 godine' }],
+    },
     { key: 'datum_sklapanja', label: 'Datum sklapanja', sekcija: 'Ostalo' },
     { key: 'pocetak', label: 'Očekivani početak rada', sekcija: 'Ostalo' },
   ],
@@ -79,9 +99,10 @@ export const UGOVOR_O_RADU: Obrazac = {
       poslovi_en: izBaze(en, 'prijevod na engleski'),
       poslovi_opis: { value: vilicar ? VILICAR.opisHr.trim() : '' },
       poslovi_opis_en: { value: vilicar ? VILICAR.opisEn.trim() : '' },
-      placa: rucno(),
+      placa: { value: PLACA },
+      trajanje: { value: godineIzRazdoblja(izvor.ustupanje?.od, izvor.ustupanje?.do) || '3' },
       datum_sklapanja: { value: danas() },
-      pocetak: rucno(),
+      pocetak: izvor.ustupanje?.od || r.zaposlen_od ? { value: datum(izvor.ustupanje?.od || r.zaposlen_od) } : rucno(),
     }
   },
 
@@ -109,6 +130,8 @@ export const UGOVOR_O_RADU: Obrazac = {
       KORISNIK_SJEDISTE: v.korisnik_sjediste || '',
       KORISNIK_OIB: v.korisnik_oib || '',
       LOKACIJA: v.lokacija || '',
+      TRAJANJE_HR: (TRAJANJE[v.trajanje] || TRAJANJE['3']).hr,
+      TRAJANJE_EN: (TRAJANJE[v.trajanje] || TRAJANJE['3']).en,
       PLACA: iznos ? iznosHr(iznos) : '________',
       PLACA_SLOVIMA: iznos ? slovimaHr(iznos) : '________________',
       PLACA_EN: iznos ? iznosEn(iznos) : '________',

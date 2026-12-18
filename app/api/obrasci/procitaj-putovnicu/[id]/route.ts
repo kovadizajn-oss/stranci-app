@@ -51,6 +51,13 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
       }
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     }
+    // Osobni podaci radnika iz putovnice — samo ako nedostaju
+    const radnik: Record<string, string> = {}
+    if (!emp.datum_rodjenja && r.datum_rodjenja) radnik.datum_rodjenja = r.datum_rodjenja
+    if (!emp.mjesto_rodjenja && r.mjesto_rodjenja) radnik.mjesto_rodjenja = r.mjesto_rodjenja
+    if (!emp.drzava_rodjenja && r.drzava_rodjenja) radnik.drzava_rodjenja = r.drzava_rodjenja
+    if (!emp.ime_oca && r.ime_oca) radnik.ime_oca = r.ime_oca
+    if (Object.keys(radnik).length) await supabase.from('employees').update(radnik).eq('id', id)
     if (!emp.spol && r.spol) await supabase.from('employees').update({ spol: r.spol }).eq('id', id) // bez greške ako stupca još nema
 
     return NextResponse.json({ ok: true, ime: r.ime, prezime: r.prezime, broj: p?.broj_dokumenta || put.broj_dokumenta || null })

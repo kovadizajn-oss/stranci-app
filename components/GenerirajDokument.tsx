@@ -45,8 +45,8 @@ export default function GenerirajDokument({ employeeId, onSpremljeno }: {
         iz = await ucitaj()
         // Putovnica bez broja ili bez imena iz putovnice: pročitaj je jednom (podaci se spreme za ubuduće)
         const p = iz.putovnica
-        if (p?.ima_datoteku && (!p.broj_dokumenta || ('ime' in p && !p.ime))) {
-          setPoruka('Čitam putovnicu (broj, ime i prezime)…')
+        if (p?.ima_datoteku && (!p.broj_dokumenta || ('ime' in p && !p.ime) || !iz.radnik.datum_rodjenja || !p.datum_isteka)) {
+          setPoruka('Čitam putovnicu (broj, ime, prezime i datumi)…')
           const res = await fetch(`/api/obrasci/procitaj-putovnicu/${employeeId}`, { method: 'POST' })
           if (res.ok) iz = await ucitaj()
           setPoruka('')
